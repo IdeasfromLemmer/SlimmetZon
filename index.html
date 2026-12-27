@@ -957,7 +957,7 @@
           </li>
           <li>
             <strong>Eigen verbruik &amp; besparingen</strong><span class="acc-badge acc-med">Indicatieve schatting</span><br>
-            Rekent met het uurgemiddelde van je apparaat en je basisverbruik (standaard 250&nbsp;W). Kortstondige opwarmpieken (bijv. 2000&nbsp;W bij wasmachine/vaatwasser) worden niet per minuut doorgerekend.
+            Rekent met het uurgemiddelde van je apparaat en je basisverbruik (<span id="accuracyBaseloadText">standaard 250&nbsp;W</span>). Kortstondige opwarmpieken (bijv. 2000&nbsp;W bij wasmachine/vaatwasser) worden niet per minuut doorgerekend.
           </li>
           <li>
             <strong>Wat je zelf moet invullen voor het beste resultaat</strong><span class="acc-badge acc-user">Eigen invoer</span><br>
@@ -1151,6 +1151,19 @@
         localStorage.setItem('sc_anwb_log', JSON.stringify(state.log));
         localStorage.setItem('sc_custom_appliances_v1', JSON.stringify(state.appliances));
       } catch (e) {}
+    }
+
+    function updateAccuracyBaseloadLabel() {
+      const el = document.getElementById('accuracyBaseloadText');
+      if (!el) return;
+      const inputEl = document.getElementById('setBaseload');
+      const rawVal = (inputEl && inputEl.value !== '') ? inputEl.value : state.settings.baseload;
+      if (rawVal === '' || rawVal === null || rawVal === undefined || isNaN(Number(rawVal))) {
+        el.innerHTML = 'standaard 250&nbsp;W';
+      } else {
+        const w = Math.max(0, Math.round(Number(rawVal)));
+        el.innerHTML = `${w}&nbsp;W`;
+      }
     }
 
     function applySolarVisibility() {
@@ -1917,6 +1930,7 @@
       document.getElementById('setFee').value = state.settings.fee;
       document.getElementById('setPanels').value = state.settings.panels;
       document.getElementById('setBaseload').value = state.settings.baseload;
+      updateAccuracyBaseloadLabel();
       document.getElementById('setShade').value = state.settings.shade || 'none';
       document.getElementById('setCity').value = state.settings.city;
       updateNotifUI();
@@ -2006,6 +2020,7 @@
       chip.addEventListener('click', () => { document.getElementById('setTiltDegrees').value = chip.dataset.tilt; syncTiltChips(chip.dataset.tilt); });
     });
     document.getElementById('setContract').addEventListener('change', () => updateContractFieldsVisibility(true));
+    document.getElementById('setBaseload').addEventListener('input', updateAccuracyBaseloadLabel);
     document.getElementById('btnCalculate').addEventListener('click', calculateBestWindow);
     document.getElementById('btnDownloadIcs').addEventListener('click', downloadCheapestIcs);
     document.getElementById('btnPlanIcs').addEventListener('click', downloadPlanIcs);
