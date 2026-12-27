@@ -1000,7 +1000,13 @@
       { id: 'wasmachine', name: 'Wasmachine', duration: 2, kwh: 1.2, peakW: 2000, custom: false },
       { id: 'droger', name: 'Droger', duration: 2, kwh: 2.5, peakW: 2200, custom: false },
       { id: 'vaatwasser', name: 'Vaatwasser', duration: 3, kwh: 1.4, peakW: 1900, custom: false },
-      { id: 'ebike', name: 'E-bike laden', duration: 4, kwh: 0.6, peakW: 150, custom: false }
+      { id: 'ebike', name: 'E-bike laden', duration: 4, kwh: 0.6, peakW: 150, custom: false },
+      { id: 'ev', name: 'Elektrische auto laden', duration: 4, kwh: 14.8, peakW: 3700, custom: false },
+      { id: 'boiler', name: 'Warmtepomp / boiler', duration: 2, kwh: 2.0, peakW: 1500, custom: false },
+      { id: 'airco', name: 'Airco (koelen/verwarmen)', duration: 3, kwh: 2.4, peakW: 1200, custom: false },
+      { id: 'oven', name: 'Oven', duration: 1, kwh: 1.5, peakW: 2200, custom: false },
+      { id: 'airfryer', name: 'Airfryer', duration: 0.5, kwh: 0.8, peakW: 1800, custom: false },
+      { id: 'stofzuiger', name: 'Stofzuiger / robotstofzuiger', duration: 1, kwh: 0.5, peakW: 800, custom: false }
     ];
 
     const SUPPLIER_PRESETS = {
@@ -1129,7 +1135,6 @@
           const parsed = JSON.parse(s);
           state.settings = { ...DEFAULT_SETTINGS, ...parsed };
         }
-        ');
         const l = localStorage.getItem('sc_anwb_log');
         if (l) state.log = JSON.parse(l);
         const a = localStorage.getItem('sc_custom_appliances_v1');
@@ -1547,11 +1552,6 @@
       const surplusKw = panelKw - baseKw;
       const surplusW = Math.round(surplusKw * 1000);
       const isNow = state.hours.length && hourItem.time.getHours() === new Date().getHours();
-        card.classList.add('surplus');
-        surplusEl.textContent = `${liveSurplusW} W (${liveSurplusKw.toFixed(2).replace('.', ',')} kWh/u)`; surplusEl.style.color = 'var(--good)';
-        bodyEl.innerHTML = renderApplianceMatchesList(liveSurplusKw, `Apparaten om ${liveSurplusW} W live overschot te benutten:`);
-        return;
-      }
 
       pill.textContent = isNow ? `Nu (${fmtHour(hourItem.time)})` : `Uur ${fmtHour(hourItem.time)}`;
       genEl.textContent = `${panelW} W (${panelKw.toFixed(2).replace('.', ',')} kWh/u)`;
