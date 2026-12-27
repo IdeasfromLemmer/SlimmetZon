@@ -2154,7 +2154,7 @@
         tips.push('Controleer het IP-adres in de app van je P1-meter of in je router.');
       } else if (errType === 'cors') {
         tips.push(`De browser blokkeerde toegang tot <code>${escapeHtml(cfg.url)}</code> (CORS- of lokaal netwerk-beleid).`);
-        tips.push('Sta <em>Lokale netwerktoegang</em> toe in je browserinstellingen (Chrome/Safari/iOS) en probeer opnieuw.');
+        tips.push('Sta <em>Lokale netwerktoegang</em> toe in je browserinstellingen (Chrome/Safari/iOS) of gebruik een lokale CORS-proxy (bijv. <code>http://localhost:8080</code>).');
       } else if (errType === 'http') {
         tips.push(`De meter reageerde op <code>${escapeHtml(cfg.url)}</code>, maar weigerde het verzoek.`);
         if (cfg.type === 'homewizard') {
@@ -2226,12 +2226,10 @@
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
       try {
+        // Simple GET zonder extra headers (voorkomt CORS preflight OPTIONS-blokkade op lokale P1-meters zoals HomeWizard)
         const res = await fetch(url, {
           method: 'GET',
-          mode: 'cors',
           cache: 'no-store',
-          credentials: 'omit',
-          headers: { 'Accept': 'application/json' },
           signal: controller.signal
         });
         clearTimeout(timeoutId);
