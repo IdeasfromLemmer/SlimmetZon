@@ -1,0 +1,3081 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="StroomCoach" />
+  <meta name="format-detection" content="telephone=no" />
+  <title>Zon &amp; StroomCoach – Slimme Energie &amp; Zon-app</title>
+  <meta name="theme-color" content="#003d86" />
+  <style>
+    :root {
+      --bg: #f4f6f8;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --accent: #003d86;
+      --accent-soft: #e0edff;
+      --good: #059669;
+      --good-bg: #d1fae5;
+      --warn: #d97706;
+      --warn-bg: #fef3c7;
+      --bad: #dc2626;
+      --bad-bg: #fee2e2;
+      --neg: #7c3aed;
+      --neg-bg: #ede9fe;
+      --chart-neg: #f97316;
+      --chart-cheapest: #86efac;
+      --chart-low: #7dd3fc;
+      --chart-normal: #e8dcc4;
+      --sun: #eab308;
+      --sun-fill: rgba(234, 179, 8, 0.18);
+      --grid-line: rgba(17, 24, 39, 0.08);
+      --zero-line: rgba(17, 24, 39, 0.45);
+      --shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+      --radius: 16px;
+    }
+
+    body.dark {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+      --accent: #38bdf8;
+      --accent-soft: #0c4a6e;
+      --good: #34d399;
+      --good-bg: #064e3b;
+      --warn: #fbbf24;
+      --warn-bg: #451a03;
+      --bad: #f87171;
+      --bad-bg: #450a0a;
+      --neg: #a78bfa;
+      --neg-bg: #2e1065;
+      --chart-neg: #fb923c;
+      --chart-cheapest: #4ade80;
+      --chart-low: #38bdf8;
+      --chart-normal: #c8b89a;
+      --sun: #facc15;
+      --sun-fill: rgba(250, 204, 21, 0.18);
+      --grid-line: rgba(248, 250, 252, 0.09);
+      --zero-line: rgba(248, 250, 252, 0.55);
+      --shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: calc(86px + env(safe-area-inset-bottom));
+      line-height: 1.4;
+    }
+
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: calc(14px + env(safe-area-inset-top)) 18px 14px 18px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #003d86, #0284c7);
+      color: #ffdd00;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    .brand p {
+      margin: 0;
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
+    .status-pill {
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      white-space: nowrap;
+    }
+
+    .status-pill.sim {
+      background: var(--warn-bg);
+      color: var(--warn);
+    }
+
+    main {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 14px;
+    }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow);
+    }
+
+    details.collapsible-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 14px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    details.collapsible-card summary {
+      padding: 13px 16px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: var(--text);
+      user-select: none;
+    }
+
+    details.collapsible-card summary::-webkit-details-marker { display: none; }
+
+    details.collapsible-card summary::after {
+      content: "Toon details ▾";
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+
+    details.collapsible-card[open] summary::after { content: "Verberg ▴"; }
+
+    details.collapsible-card .collapsible-body {
+      padding: 0 16px 16px 16px;
+      border-top: 1px solid var(--border);
+    }
+
+    .alert-banner {
+      background: linear-gradient(135deg, var(--accent-soft), var(--good-bg));
+      border: 2px solid var(--good);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .alert-banner-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .alert-banner-title {
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--good);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .alert-banner-body {
+      font-size: 0.88rem;
+      color: var(--text);
+      margin: 0 0 10px 0;
+      line-height: 1.45;
+    }
+
+    .alert-actions {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+
+    .alert-btn {
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+
+    .alert-btn.primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    .hero { border-left: 6px solid var(--good); transition: border-color 0.2s; }
+    .hero.good { border-left-color: var(--good); background: linear-gradient(135deg, var(--card), var(--good-bg)); }
+    .hero.warn { border-left-color: var(--warn); background: linear-gradient(135deg, var(--card), var(--warn-bg)); }
+    .hero.bad { border-left-color: var(--bad); background: linear-gradient(135deg, var(--card), var(--bad-bg)); }
+    .hero.neg { border-left-color: var(--neg); background: linear-gradient(135deg, var(--card), var(--neg-bg)); }
+
+    .hero-badge {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+
+    .hero.good .hero-badge { background: var(--good-bg); color: var(--good); }
+    .hero.warn .hero-badge { background: var(--warn-bg); color: var(--warn); }
+    .hero.bad .hero-badge { background: var(--bad-bg); color: var(--bad); }
+    .hero.neg .hero-badge { background: var(--neg-bg); color: var(--neg); }
+
+    .hero h2 { margin: 0 0 6px 0; font-size: 1.25rem; }
+    .hero p { margin: 0; font-size: 0.9rem; color: var(--text); }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .kpi {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 10px;
+      text-align: center;
+      box-shadow: var(--shadow);
+    }
+
+    .kpi .label { font-size: 0.7rem; color: var(--muted); margin-bottom: 4px; }
+    .kpi .value { font-size: 1.05rem; font-weight: 700; }
+    .kpi .sub { font-size: 0.68rem; color: var(--muted); margin-top: 2px; }
+
+    .payback-card {
+      background: linear-gradient(135deg, var(--card), var(--good-bg));
+      border: 1.5px solid var(--good);
+    }
+    .payback-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .payback-top h3 { margin: 0; font-size: 0.92rem; }
+    .payback-pct { font-size: 0.85rem; font-weight: 800; color: var(--good); }
+    .payback-track {
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: var(--border);
+      overflow: hidden;
+      margin-bottom: 6px;
+    }
+    .payback-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent), var(--good));
+      transition: width 0.35s ease;
+    }
+    .payback-sub { font-size: 0.78rem; color: var(--muted); margin: 0; }
+
+    .anwb-box {
+      background: var(--accent-soft);
+      border: 1px solid var(--accent);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-top: 10px;
+      font-size: 0.82rem;
+    }
+    .anwb-box strong { color: var(--accent); }
+
+    .breakdown-grid {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 4px 12px;
+      margin-top: 8px;
+      font-size: 0.82rem;
+    }
+    .breakdown-grid .b-total {
+      border-top: 1px solid rgba(0, 61, 134, 0.25);
+      padding-top: 5px;
+      margin-top: 3px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .tag-live {
+      display: inline-block;
+      font-size: 0.65rem;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: var(--good-bg);
+      color: var(--good);
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+
+    .tag-fixed {
+      display: inline-block;
+      font-size: 0.65rem;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: var(--card);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+
+    .chart-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .chart-header h3 { margin: 0; font-size: 0.95rem; }
+    .chart-subtitle { font-size: 0.74rem; color: var(--muted); margin: 0 0 8px 0; }
+
+    .legend {
+      display: flex;
+      gap: 10px;
+      font-size: 0.72rem;
+      color: var(--muted);
+      flex-wrap: wrap;
+    }
+    .legend span { display: inline-flex; align-items: center; gap: 4px; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+    .line-swatch { width: 14px; height: 3px; border-radius: 2px; display: inline-block; background: var(--sun); }
+
+    .chart-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 4px; }
+    svg#priceChart { width: 100%; min-width: 560px; height: 255px; display: block; }
+
+    .chart-bar { transition: opacity 0.15s, filter 0.15s, stroke-width 0.15s; cursor: pointer; }
+    .chart-bar:hover { opacity: 1 !important; filter: brightness(1.06); }
+    .chart-bar.selected { opacity: 1 !important; stroke: var(--text); stroke-width: 2.2; filter: brightness(1.08); }
+
+    .chart-hint {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 8px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: var(--bg);
+      text-align: center;
+    }
+
+    .appliance-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 12px; }
+    .appliance-btn {
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      text-align: left;
+      cursor: pointer;
+      color: var(--text);
+      transition: all 0.15s;
+      position: relative;
+    }
+    .appliance-btn.selected { border-color: var(--accent); background: var(--accent-soft); }
+    .appliance-btn .title { font-weight: 700; font-size: 0.9rem; display: block; padding-right: 18px; }
+    .appliance-btn .meta { font-size: 0.74rem; color: var(--muted); }
+
+    .appliance-del {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: none;
+      background: var(--bad-bg);
+      color: var(--bad);
+      font-size: 0.75rem;
+      font-weight: 700;
+      line-height: 1;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .custom-app-box {
+      background: var(--bg);
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 12px;
+      display: none;
+    }
+    .custom-app-box.open { display: block; }
+
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    label { display: block; font-size: 0.78rem; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+
+    input[type="text"],
+    input[type="number"],
+    select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.92rem;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 12px 16px;
+      border: none;
+      border-radius: 12px;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.92rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .btn.secondary { background: var(--bg); color: var(--text); border: 1px solid var(--border); }
+    .btn.danger { background: var(--bad-bg); color: var(--bad); border: 1px solid var(--bad); }
+
+    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+
+    .tilt-chips { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+    .tilt-chip {
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 4px 8px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      cursor: pointer;
+    }
+    .tilt-chip:hover,
+    .tilt-chip.active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+
+    .result-box {
+      background: var(--good-bg);
+      border: 1px solid var(--good);
+      border-radius: 14px;
+      padding: 14px;
+      margin-top: 12px;
+    }
+    .result-box h4 { margin: 0 0 6px 0; font-size: 1rem; color: var(--good); }
+    .result-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; text-align: center; }
+    .result-stats div { background: var(--card); border-radius: 10px; padding: 8px 4px; }
+    .result-stats .r-lbl { font-size: 0.68rem; color: var(--muted); }
+    .result-stats .r-val { font-size: 0.95rem; font-weight: 700; }
+
+    .saved-confirm-box {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--card);
+      border: 1px solid var(--good);
+      display: none;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.82rem;
+    }
+    .saved-confirm-box.show { display: flex; }
+
+    .list-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.88rem;
+    }
+    .list-item:last-child { border-bottom: none; }
+    .list-item .sub { font-size: 0.72rem; color: var(--muted); }
+
+    .toggle-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .toggle-row:last-child { border-bottom: none; }
+
+    .toggle-btn {
+      width: 48px;
+      height: 26px;
+      border-radius: 999px;
+      background: var(--border);
+      border: none;
+      position: relative;
+      cursor: pointer;
+      transition: background 0.2s;
+      flex-shrink: 0;
+    }
+    .toggle-btn.on { background: var(--accent); }
+    .toggle-btn::after {
+      content: "";
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #fff;
+      top: 3px;
+      left: 3px;
+      transition: transform 0.2s;
+    }
+    .toggle-btn.on::after { transform: translateX(22px); }
+
+    nav.bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--card);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      z-index: 30;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    .nav-btn {
+      background: none;
+      border: none;
+      padding: 10px 4px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .nav-btn.active { color: var(--accent); }
+
+    .toast {
+      position: fixed;
+      top: calc(72px + env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%);
+      background: #111827;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      z-index: 60;
+      display: none;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+      max-width: 90%;
+      text-align: center;
+    }
+
+    .match-card {
+      background: linear-gradient(135deg, var(--card), var(--accent-soft));
+      border: 1.5px solid var(--sun);
+      border-radius: var(--radius);
+      padding: 15px 16px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow);
+    }
+    .match-card.surplus { background: linear-gradient(135deg, var(--card), var(--good-bg)); border-color: var(--good); }
+    .match-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .match-header h3 { margin: 0; font-size: 0.95rem; display: flex; align-items: center; gap: 6px; }
+    .match-pill { font-size: 0.7rem; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: var(--bg); color: var(--muted); white-space: nowrap; }
+    .match-card.surplus .match-pill { background: var(--good-bg); color: var(--good); }
+    .match-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0 12px; text-align: center; }
+    .match-stat { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 8px 4px; }
+    .match-stat .m-lbl { font-size: 0.68rem; color: var(--muted); }
+    .match-stat .m-val { font-size: 0.95rem; font-weight: 700; }
+    .match-advice-box { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 11px 12px; font-size: 0.86rem; }
+    .match-options-list { margin: 10px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+    .match-option { display: flex; flex-direction: column; gap: 3px; padding: 9px 11px; border-radius: 10px; background: var(--bg); border: 1px solid var(--border); font-size: 0.84rem; }
+    .match-option.best { background: var(--good-bg); border-color: var(--good); }
+    .match-option-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .match-option-name { font-weight: 700; color: var(--text); }
+    .match-option-badge { font-size: 0.66rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; padding: 2px 7px; border-radius: 999px; background: var(--good); color: #fff; margin-left: 6px; }
+    .match-option-power { font-weight: 700; color: var(--accent); white-space: nowrap; }
+    .match-option-meta { font-size: 0.76rem; color: var(--muted); display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .match-option-balance.good { color: var(--good); font-weight: 600; }
+    .match-option-balance.warn { color: var(--warn); font-weight: 600; }
+    .match-delta { margin-top: 8px; font-size: 0.78rem; color: var(--muted); padding-top: 7px; border-top: 1px solid var(--border); }
+
+    .p1-live-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: 10px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      font-size: 0.78rem;
+      margin-bottom: 10px;
+    }
+    .p1-live-bar.active { display: flex; }
+    .p1-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--good); display: inline-block; margin-right: 6px; }
+    .p1-dot.import { background: var(--warn); }
+    .p1-dot.err { background: var(--bad); }
+    .p1-status-text { font-size: 0.8rem; margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: var(--bg); color: var(--muted); }
+
+    .rest-surplus-card {
+      background: linear-gradient(135deg, var(--card), var(--accent-soft));
+      border: 1.5px solid var(--accent);
+      border-radius: var(--radius);
+      padding: 15px 16px;
+      margin-top: 10px;
+    }
+    .rest-surplus-card.clear { background: var(--bg); border-color: var(--border); }
+    .rest-surplus-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .rest-surplus-header h3 { margin: 0; font-size: 0.92rem; }
+    .rest-surplus-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+
+    .info-note { font-size: 0.76rem; color: var(--muted); margin-top: 8px; line-height: 1.45; }
+
+    .assumption-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--warn-bg);
+      border: 1px solid var(--warn);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 14px;
+      font-size: 0.8rem;
+      line-height: 1.35;
+    }
+    .assumption-bar.show { display: flex; }
+    .assumption-bar button {
+      flex-shrink: 0;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--warn);
+      background: var(--card);
+      color: var(--text);
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .wizard-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.72);
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .wizard-backdrop.open { display: flex; }
+    .wizard-modal {
+      background: var(--card);
+      color: var(--text);
+      border-radius: 20px;
+      max-width: 440px;
+      width: 100%;
+      padding: 22px 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+      border: 1px solid var(--border);
+    }
+    .wizard-steps { display: flex; gap: 6px; margin-bottom: 14px; }
+    .wizard-dot { height: 5px; flex: 1; border-radius: 999px; background: var(--border); }
+    .wizard-dot.active { background: var(--accent); }
+    .wizard-modal h2 { margin: 0 0 6px 0; font-size: 1.2rem; }
+    .wizard-modal p.wiz-sub { margin: 0 0 14px 0; font-size: 0.85rem; color: var(--muted); }
+    .wizard-footer { display: flex; gap: 10px; margin-top: 16px; }
+  </style>
+</head>
+<body>
+  <!-- Welkom / Instel-assistent -->
+  <div class="wizard-backdrop" id="welcomeWizard" role="dialog" aria-modal="true" aria-labelledby="wizTitle">
+    <div class="wizard-modal">
+      <div class="wizard-steps">
+        <div class="wizard-dot active" id="wDot1"></div>
+        <div class="wizard-dot" id="wDot2"></div>
+        <div class="wizard-dot" id="wDot3"></div>
+      </div>
+
+      <div id="wizStep1">
+        <h2 id="wizTitle">Welkom bij Zon &amp; StroomCoach!</h2>
+        <p class="wiz-sub">In 3 snelle stappen stellen we de app in voor jouw huis. Wat is je woonplaats?</p>
+        <label for="wizCity">Woonplaats (voor lokaal weer &amp; zonkracht)</label>
+        <input type="text" id="wizCity" placeholder="Bijv. Lemmer, Utrecht of Zwolle" />
+        <div class="wizard-footer">
+          <button class="btn secondary" id="wizSkipBtn" style="flex:0.8;">Overslaan</button>
+          <button class="btn" id="wizNext1">Volgende →</button>
+        </div>
+      </div>
+
+      <div id="wizStep2" style="display:none;">
+        <h2>Hoe ziet je dak eruit?</h2>
+        <p class="wiz-sub">Vul je panelen, vermogen en dakligging in voor een nauwkeurige zonopwek-prognose.</p>
+        <div id="wizSolarDetails">
+          <div class="form-row">
+            <div>
+              <label for="wizPanels">Aantal panelen</label>
+              <input type="number" id="wizPanels" min="1" max="40" value="6" />
+            </div>
+            <div>
+              <label for="wizPanelWp">Vermogen per paneel (Wp)</label>
+              <input type="number" id="wizPanelWp" min="200" max="600" step="10" value="400" />
+            </div>
+          </div>
+          <label for="wizOrientation">Richting</label>
+          <select id="wizOrientation" style="margin-bottom:10px;">
+            <option value="zuid">Zuid</option>
+            <option value="zuidoost">Zuidoost</option>
+            <option value="zuidwest">Zuidwest</option>
+            <option value="oost-west">Oost-West (gelijk verdeeld)</option>
+          </select>
+          <label>Type dak (helling in graden)</label>
+          <div class="tilt-chips" id="wizTiltChips">
+            <button type="button" class="tilt-chip" data-tilt="15">Plat dak (15°)</button>
+            <button type="button" class="tilt-chip active" data-tilt="35">Schuin dak (35°)</button>
+            <button type="button" class="tilt-chip" data-tilt="45">Steil dak (45°)</button>
+          </div>
+        </div>
+        <div class="wizard-footer">
+          <button class="btn secondary" id="wizBack2" style="flex:0.7;">← Terug</button>
+          <button class="btn" id="wizNext2">Volgende →</button>
+        </div>
+      </div>
+
+      <div id="wizStep3" style="display:none;">
+        <h2>Welke energieleverancier heb je?</h2>
+        <p class="wiz-sub">Kies je leverancier zodat we het juiste tarief voor je berekenen.</p>
+        <label for="wizContract">Energieleverancier</label>
+        <select id="wizContract">
+          <option value="anwb">ANWB Energie (dynamisch)</option>
+          <option value="dynamic">Overig dynamisch contract</option>
+          <option value="vattenfall">Vattenfall (vast/variabel)</option>
+          <option value="eneco">Eneco (vast/variabel)</option>
+          <option value="essent">Essent (vast/variabel)</option>
+          <option value="engie">Engie (vast/variabel)</option>
+          <option value="greenchoice">Greenchoice (vast/variabel)</option>
+          <option value="budgetenergie">Budget Energie (vast/variabel)</option>
+          <option value="vandebron">Vandebron (vast/variabel)</option>
+          <option value="oxxio">Oxxio (vast/variabel)</option>
+          <option value="fixed">Overig vast / variabel</option>
+        </select>
+        <div class="wizard-footer">
+          <button class="btn secondary" id="wizBack3" style="flex:0.7;">← Terug</button>
+          <button class="btn" id="wizFinishBtn">Start app ✓</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <header>
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l1.41-1.41M19.07 4.93l1.41-1.41"></path>
+        </svg>
+      </div>
+      <div>
+        <h1>Zon &amp; StroomCoach</h1>
+        <p id="headerLocation">Stel je contract, locatie en dak in via Instellingen</p>
+      </div>
+    </div>
+    <span class="status-pill" id="dataStatus">Laden...</span>
+  </header>
+
+  <div class="toast" id="toast"></div>
+
+  <main>
+    <!-- TAB 1: VANDAAG -->
+    <section id="tab-vandaag" class="tab-panel active">
+      <div class="card hero good" id="heroCard">
+        <span class="hero-badge" id="heroBadge">Energie-advies</span>
+        <h2 id="heroTitle">Data ophalen...</h2>
+        <p id="heroText">We halen de actuele stroomprijzen voor je op.</p>
+      </div>
+
+      <div class="assumption-bar" id="assumptionBar">
+        <span id="assumptionBarText">Let op: we rekenen met standaard aannames omdat nog niet alle tarieven zijn ingevuld.</span>
+        <button type="button" id="btnAssumptionSettings">Pas tarieven aan</button>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi">
+          <div class="label">Nu (uurprijs)</div>
+          <div class="value" id="kpiNow">€--</div>
+          <div class="sub" id="kpiNowSub">-- W/m² dak</div>
+        </div>
+        <div class="kpi">
+          <div class="label">Goedkoopst (06–24u)</div>
+          <div class="value" style="color: var(--good);" id="kpiLow">€--</div>
+          <div class="sub" id="kpiLowTime">--:00</div>
+        </div>
+        <div class="kpi">
+          <div class="label">Duurst</div>
+          <div class="value" style="color: var(--bad);" id="kpiHigh">€--</div>
+          <div class="sub" id="kpiHighTime">--:00</div>
+        </div>
+      </div>
+
+      <div class="alert-banner" id="cheapestAlertBanner">
+        <div class="alert-banner-top">
+          <span class="alert-banner-title">🔔 Beste moment melding</span>
+          <span class="match-pill" id="alertTimePill">--:00</span>
+        </div>
+        <p class="alert-banner-body" id="alertBannerText">We berekenen het goedkoopste uur en het beste apparaat-advies...</p>
+        <div class="alert-actions">
+          <button class="alert-btn" id="btnDownloadIcs">Zet in agenda (.ics)</button>
+        </div>
+      </div>
+
+      <div class="match-card" id="solarMatchCard">
+        <div class="match-header">
+          <h3>Zon-match advies (eigen stroom eerst)</h3>
+          <span class="match-pill" id="matchHourPill">Nu</span>
+        </div>
+        <div class="p1-live-bar" id="p1LiveBar">
+          <span><i class="p1-dot" id="p1LiveDot"></i><strong id="p1LiveLabel">P1-meter live</strong></span>
+          <span id="p1LivePower">-- W</span>
+        </div>
+        <div class="match-stats">
+          <div class="match-stat">
+            <div class="m-lbl">Opwek (dak)</div>
+            <div class="m-val" style="color:var(--sun);" id="matchGen">0 W</div>
+          </div>
+          <div class="match-stat">
+            <div class="m-lbl">Basisverbruik huis</div>
+            <div class="m-val" id="matchBase">250 W</div>
+          </div>
+          <div class="match-stat">
+            <div class="m-lbl">Netto overschot</div>
+            <div class="m-val" id="matchSurplus">0 W</div>
+          </div>
+        </div>
+        <div class="match-advice-box" id="matchAdviceBody">
+          Laden...
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="chart-header">
+          <h3 id="chartTitle">24-uurs stroomprijs &amp; dak-zonkracht</h3>
+          <div class="legend">
+            <span><i class="dot" style="background: var(--chart-neg);"></i>Negatief</span>
+            <span><i class="dot" style="background: var(--chart-cheapest);"></i>Goedkoopst (06–24u)</span>
+            <span id="legendSolar"><i class="line-swatch"></i>Zonkracht dak</span>
+          </div>
+        </div>
+        <p class="chart-subtitle">Uurprognose (schatting). Tik op een balkje voor de exacte prijs en details van dat uur.</p>
+        <div class="chart-wrap">
+          <svg id="priceChart" viewBox="0 0 640 255" preserveAspectRatio="xMidYMid meet"></svg>
+        </div>
+        <div class="chart-hint" id="chartDetail">Nog geen uur geselecteerd — tik op een balk hierboven.</div>
+      </div>
+
+      <details class="collapsible-card" id="detailsRestSurplus">
+        <summary>🌅 Dagplan &amp; ochtend-overzicht (08:00u)</summary>
+        <div class="collapsible-body">
+          <div class="rest-surplus-card" id="restSurplusCard">
+            <div class="rest-surplus-header">
+              <h3>Verwacht zonoverschot vandaag</h3>
+              <span class="match-pill" id="restSurplusPill">08:00 dagplan</span>
+            </div>
+            <div class="match-stats">
+              <div class="match-stat">
+                <div class="m-lbl">Bruto zonoverschot</div>
+                <div class="m-val" style="color:var(--sun);" id="restGrossKwh">0,0 kWh</div>
+              </div>
+              <div class="match-stat">
+                <div class="m-lbl">Gepland / benut</div>
+                <div class="m-val" style="color:var(--good);" id="restUsedKwh">0,0 kWh</div>
+              </div>
+              <div class="match-stat">
+                <div class="m-lbl">Nog over (piekuren)</div>
+                <div class="m-val" style="color:var(--accent);" id="restLeftKwh">0,0 kWh</div>
+              </div>
+            </div>
+            <div class="match-advice-box" id="restSurplusBody">
+              We berekenen hoeveel zonne-energie je vandaag kunt benutten tijdens de zonuren...
+            </div>
+            <div class="rest-surplus-actions">
+              <button class="alert-btn primary" id="btnTest0800Notif">Test 08:00u melding</button>
+              <button class="alert-btn" id="btnDownload0800Ics">Zet 08:00u in agenda (.ics)</button>
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <details class="collapsible-card" id="detailsBreakdown">
+        <summary>💶 Tariefopbouw &amp; teruglevering huidig uur</summary>
+        <div class="collapsible-body">
+          <div class="anwb-box" id="anwbBreakdown">
+            <strong id="lblBreakdownTitle">Tariefopbouw (huidig uur, incl. btw)</strong>
+            <div class="breakdown-grid">
+              <span>Beursprijs (stroommarkt) <span class="tag-live" id="tagSource">LIVE</span></span>
+              <span id="lblSpotNow">€--</span>
+              <span>Energiebelasting <span class="tag-fixed">VAST</span></span>
+              <span id="lblTax">€0,13</span>
+              <span id="lblFeeName">Inkoopvergoeding <span class="tag-fixed">VAST</span></span>
+              <span id="lblFee">€0,02</span>
+              <span class="b-total" id="lblTotalName">Totaal all-in afnameprijs</span>
+              <span class="b-total" id="lblTotalNow">€--</span>
+              <span>Netto terugleververgoeding <span class="tag-fixed">EXPORT</span></span>
+              <span id="lblExportNow">€--</span>
+            </div>
+            <div id="exportDisclaimer" class="info-note" style="margin-top:8px;">Alle getoonde prijzen en besparingen zijn een schatting op basis van je ingevulde gegevens.</div>
+            <div id="lastUpdated" style="font-size:0.7rem; color:var(--muted); margin-top:4px;">Laatst ververst: --</div>
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <!-- TAB 2: PLANNER -->
+    <section id="tab-planner" class="tab-panel">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
+          <h3 style="margin:0; font-size:1rem;">Kies een apparaat</h3>
+          <button type="button" class="alert-btn" id="btnToggleAddApp">+ Eigen apparaat</button>
+        </div>
+
+        <div class="custom-app-box" id="customAppBox">
+          <div style="margin-bottom:8px;">
+            <label for="newAppName">Naam apparaat</label>
+            <input type="text" id="newAppName" placeholder="Bijv. Airfryer, Airco of Auto laden" />
+          </div>
+          <div class="form-row" style="margin-bottom:8px;">
+            <div>
+              <label for="newAppDuration">Duur (uren)</label>
+              <input type="number" id="newAppDuration" min="0.5" max="12" step="0.5" value="1" />
+            </div>
+            <div>
+              <label for="newAppKwh">Verbruik (kWh)</label>
+              <input type="number" id="newAppKwh" min="0.1" max="60" step="0.1" value="1.5" />
+            </div>
+          </div>
+          <div style="margin-bottom:8px;">
+            <label for="newAppPeakW">Piekvermogen tijdens opwarmen (Watt, optioneel)</label>
+            <input type="number" id="newAppPeakW" min="50" max="11000" step="50" placeholder="Laat leeg voor automatisch" />
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button type="button" class="btn secondary" id="btnCancelAddApp" style="flex:0.7; padding:9px;">Annuleren</button>
+            <button type="button" class="btn" id="btnSaveNewApp" style="padding:9px;">Apparaat opslaan</button>
+          </div>
+        </div>
+
+        <div class="appliance-grid" id="applianceGrid"></div>
+
+        <div class="form-row">
+          <div>
+            <label for="planDuration">Duur (uren)</label>
+            <input type="number" id="planDuration" min="1" max="12" step="1" value="2" />
+          </div>
+          <div>
+            <label for="planKwh">Totaal verbruik (kWh)</label>
+            <input type="number" id="planKwh" min="0.2" max="60" step="0.1" value="1.2" />
+          </div>
+        </div>
+
+        <button class="btn" id="btnCalculate">Bereken beste starttijd</button>
+
+        <div class="result-box" id="planResult" style="display:none;">
+          <h4 id="resTitle">Beste starttijd: --</h4>
+          <p style="margin:0; font-size:0.84rem;" id="resSummary"></p>
+          <p style="margin:6px 0 0; font-size:0.76rem; color:var(--muted);" id="resPeakNote"></p>
+          <div class="result-stats">
+            <div>
+              <div class="r-lbl">Slim starten</div>
+              <div class="r-val" style="color:var(--good);" id="resCostBest">€--</div>
+            </div>
+            <div>
+              <div class="r-lbl">Nu aanzetten</div>
+              <div class="r-val" style="color:var(--bad);" id="resCostNow">€--</div>
+            </div>
+            <div>
+              <div class="r-lbl">Besparing</div>
+              <div class="r-val" style="color:var(--accent);" id="resSavings">€--</div>
+            </div>
+          </div>
+          <div class="btn-row">
+            <button class="btn" id="btnLogSaving">Plan in &amp; sla op</button>
+            <button class="btn secondary" id="btnPlanIcs">Zet in agenda (.ics)</button>
+          </div>
+          <div class="saved-confirm-box" id="savedConfirmBox">
+            <span><strong>Opgeslagen!</strong> Je besparing staat erbij.</span>
+            <button type="button" class="alert-btn primary" id="btnGoToSavings">Bekijk in Besparing →</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: BESPARING -->
+    <section id="tab-besparing" class="tab-panel">
+      <div class="card payback-card">
+        <div class="payback-top">
+          <h3>Terugverdiend van je aankoop (€14,95)</h3>
+          <span class="payback-pct" id="paybackPct">0%</span>
+        </div>
+        <div class="payback-track">
+          <div class="payback-fill" id="paybackFill"></div>
+        </div>
+        <p class="payback-sub" id="paybackSub">Nog €14,95 te gaan om je eenmalige aanschaf terug te verdienen.</p>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi">
+          <div class="label">Totaal bespaard</div>
+          <div class="value" style="color:var(--good);" id="statSaved">€0,00</div>
+          <div class="sub">Door slim plannen</div>
+        </div>
+        <div class="kpi">
+          <div class="label">Geplande sessies</div>
+          <div class="value" id="statCount">0</div>
+          <div class="sub">Opgeslagen</div>
+        </div>
+        <div class="kpi" id="kpiSolarSavedWrap">
+          <div class="label">Eigen zongebruik</div>
+          <div class="value" style="color:var(--sun);" id="statSolarKwh">0,0 kWh</div>
+          <div class="sub">Op jouw dak</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+          <h3 style="margin:0; font-size:0.95rem;">Overzicht geplande apparaten</h3>
+          <button type="button" class="alert-btn" id="btnExportCsv" style="display:none;">Exporteer CSV</button>
+        </div>
+        <div id="savingsLogList">
+          <p style="font-size:0.85rem; color:var(--muted); margin:0;">Nog geen sessies gepland. Gebruik de Planner om je eerste besparing op te slaan.</p>
+        </div>
+        <button class="btn danger" id="btnClearLog" style="margin-top:12px; display:none;">Logboek wissen</button>
+      </div>
+    </section>
+
+    <!-- TAB 4: INSTELLINGEN -->
+    <section id="tab-instellingen" class="tab-panel">
+      <div class="card">
+        <h3 style="margin:0 0 6px 0; font-size:0.95rem;">Meldingen (goedkoopste uur &amp; dagplan)</h3>
+        <div class="toggle-row" style="border-bottom:none; padding-top:4px;">
+          <div>
+            <div style="font-weight:600; font-size:0.9rem;">Automatische melding bij openen / verversen</div>
+            <div style="font-size:0.75rem; color:var(--muted);">Stuurt een melding met het goedkoopste uur en het beste apparaat</div>
+          </div>
+          <button class="toggle-btn" id="toggleNotif" aria-label="Automatische meldingen"></button>
+        </div>
+        <div class="toggle-row" style="border-bottom:none; padding-top:4px;" id="rowMorningNotifToggle">
+          <div>
+            <div style="font-weight:600; font-size:0.9rem;">Ochtend-dagplan om 08:00 uur</div>
+            <div style="font-size:0.75rem; color:var(--muted);">Geeft 's ochtends een overzicht van je beste zon-uren vandaag</div>
+          </div>
+          <button class="toggle-btn" id="toggleMorningNotif" aria-label="Ochtendmelding om 08:00 uur"></button>
+        </div>
+        <button class="btn secondary" id="btnRequestNotif" style="margin-top:8px;">Meldingen toestaan &amp; testmelding sturen</button>
+        <div class="p1-status-text" id="notifStatusText">Status: nog niet geactiveerd. Je kunt ook altijd de knop <strong>Zet in agenda (.ics)</strong> gebruiken op het tabblad Vandaag.</div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+          <h3 style="margin:0; font-size:0.95rem;">Jouw contract, locatie &amp; dak</h3>
+          <button type="button" class="alert-btn" id="btnOpenWizardAgain">Start instelhulp</button>
+        </div>
+        <div class="form-row">
+          <div>
+            <label for="setContract">Energieleverancier</label>
+            <select id="setContract">
+              <option value="">Kies je leverancier...</option>
+              <option value="anwb">ANWB Energie (dynamisch)</option>
+              <option value="vattenfall">Vattenfall (vast/variabel)</option>
+              <option value="eneco">Eneco (vast/variabel)</option>
+              <option value="essent">Essent (vast/variabel)</option>
+              <option value="engie">Engie (vast/variabel)</option>
+              <option value="greenchoice">Greenchoice (vast/variabel)</option>
+              <option value="budgetenergie">Budget Energie (vast/variabel)</option>
+              <option value="vandebron">Vandebron (vast/variabel)</option>
+              <option value="oxxio">Oxxio (vast/variabel)</option>
+              <option value="dynamic">Overig dynamisch</option>
+              <option value="fixed">Overig vast / variabel</option>
+            </select>
+          </div>
+          <div>
+            <label for="setPanels">Aantal zonnepanelen</label>
+            <input type="number" id="setPanels" step="1" min="0" max="40" value="" placeholder="Bijv. 6" />
+          </div>
+        </div>
+        <div class="form-row" id="rowPanelWp">
+          <div>
+            <label for="setPanelWp">Vermogen per paneel (Wp)</label>
+            <input type="number" id="setPanelWp" step="10" min="150" max="700" value="400" placeholder="Bijv. 400" />
+            <div class="info-note" style="margin-top:3px;">Oudere panelen ~320–360 Wp; nieuw ~420–450 Wp.</div>
+          </div>
+          <div>
+            <label for="setOrientation">Richting panelen</label>
+            <select id="setOrientation">
+              <option value="">Kies richting...</option>
+              <option value="zuid">Zuid</option>
+              <option value="zuidoost">Zuidoost</option>
+              <option value="zuidwest">Zuidwest</option>
+              <option value="oost-west">Oost-West (gelijk verdeeld)</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row" id="rowRoofDetails">
+          <div>
+            <label for="setTiltDegrees">Dakhelling (graden °)</label>
+            <input type="number" id="setTiltDegrees" step="1" min="0" max="90" value="" placeholder="Bijv. 35" />
+            <div class="tilt-chips" id="settingsTiltChips">
+              <button type="button" class="tilt-chip" data-tilt="15">Plat (15°)</button>
+              <button type="button" class="tilt-chip" data-tilt="35">Schuin (35°)</button>
+              <button type="button" class="tilt-chip" data-tilt="45">Steil (45°)</button>
+            </div>
+          </div>
+          <div>
+            <label for="setShade">Schaduw op panelen</label>
+            <select id="setShade">
+              <option value="none">Geen schaduw (volledig vrij)</option>
+              <option value="light">Lichte schaduw (-10%)</option>
+              <option value="moderate">Bomen / deels schaduw (-25%)</option>
+              <option value="heavy">Veel schaduw (-40%)</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row" id="rowInverterLimit" style="grid-template-columns: 1fr;">
+          <div>
+            <label for="setInverterMaxW">Max. omvormer vermogen (Watt)</label>
+            <input type="number" id="setInverterMaxW" step="100" min="500" max="20000" value="" placeholder="Auto (90% van piek)" />
+            <div class="info-note" style="margin-top:3px;">Voorkomt overschatting (clipping) bij felle zon.</div>
+          </div>
+        </div>
+        <div class="form-row" id="rowDynamicFees">
+          <div>
+            <label for="setTax">Energiebelasting (€/kWh, incl. btw)</label>
+            <input type="number" id="setTax" step="0.005" min="0" max="0.4" value="" placeholder="Bijv. 0,13 (zie jaarrekening)" />
+          </div>
+          <div>
+            <label for="setFee">Inkoopvergoeding leverancier (€/kWh)</label>
+            <input type="number" id="setFee" step="0.005" min="0" max="0.15" value="" placeholder="Bijv. 0,02 (zie contract)" />
+          </div>
+        </div>
+        <div id="supplierHint" class="info-note" style="margin:-4px 0 12px 0; display:none;"></div>
+        <div id="rowFixedRate" style="display:none; margin-bottom:12px;">
+          <div class="form-row" style="margin-bottom:8px;">
+            <div>
+              <label for="setFixedRate">Normaal / enkel tarief (€/kWh)</label>
+              <input type="number" id="setFixedRate" step="0.005" min="0" max="1.5" value="" placeholder="Bijv. 0,28" />
+            </div>
+            <div>
+              <label for="setFixedRateOffPeak">Daltarief 23–07u &amp; weekend (opt.)</label>
+              <input type="number" id="setFixedRateOffPeak" step="0.005" min="0" max="1.5" value="" placeholder="Zelfde als normaal" />
+            </div>
+          </div>
+          <div class="info-note" style="margin-top:0;">Laat daltarief leeg bij een enkeltarief-contract.</div>
+        </div>
+        <div class="form-row" id="rowFeedIn">
+          <div>
+            <label for="setFeedInRate">Terugleververgoeding (€/kWh)</label>
+            <input type="number" id="setFeedInRate" step="0.005" min="0" max="0.5" value="" placeholder="Bijv. 0,02 (na 2027)" />
+            <div class="info-note" style="margin-top:3px;">Voor vaste/variabele contracten (na 2027).</div>
+          </div>
+          <div>
+            <label for="setFeedInFee">Terugleverkosten (€/kWh)</label>
+            <input type="number" id="setFeedInFee" step="0.005" min="0" max="0.5" value="" placeholder="Bijv. 0,00" />
+            <div class="info-note" style="margin-top:3px;">Kosten die je betaalt per teruggeleverde kWh.</div>
+          </div>
+        </div>
+        <div class="form-row">
+          <div>
+            <label for="setBaseload">Basisverbruik huis (Watt)</label>
+            <input type="number" id="setBaseload" step="25" min="0" max="2000" value="" placeholder="Bijv. 250" />
+            <div class="info-note" style="margin-top:3px;">Gemiddeld ca. 250 W door koelkast, router en stand-by.</div>
+          </div>
+          <div>
+            <label for="setCity">Woonplaats</label>
+            <input type="text" id="setCity" value="" placeholder="Bijv. Utrecht" />
+          </div>
+        </div>
+
+        <button class="btn secondary" id="btnFindCity" style="margin-bottom:10px;">Coördinaten woonplaats bijwerken</button>
+        <button class="btn" id="btnSaveSettings">Instellingen opslaan &amp; verversen</button>
+      </div>
+
+      <div class="card">
+        <h3 style="margin:0 0 6px 0; font-size:0.95rem;">Slimme meter koppelen (optioneel)</h3>
+        <div class="toggle-row" style="border-bottom:none; padding-top:4px;">
+          <div>
+            <div style="font-weight:600; font-size:0.9rem;">Live P1-meter gebruiken</div>
+            <div style="font-size:0.75rem; color:var(--muted);">Vervangt de schatting door je echte slimme meter (elke 5 sec.)</div>
+          </div>
+          <button class="toggle-btn" id="toggleP1" aria-label="P1-meter koppeling"></button>
+        </div>
+        <div style="margin-top:8px;">
+          <label for="setP1Type">Type P1-meter</label>
+          <select id="setP1Type">
+            <option value="homewizard">HomeWizard P1 Meter</option>
+            <option value="smartgateways">Smart Gateways P1 Gateway</option>
+            <option value="ecotracker">everHome EcoTracker P1</option>
+            <option value="custom">Geavanceerd: eigen webadres (JSON)</option>
+          </select>
+        </div>
+        <div style="margin-top:8px;" id="rowP1Ip">
+          <label for="setP1Ip">Netwerkadres van je P1-meter</label>
+          <input type="text" id="setP1Ip" placeholder="Bijv. 192.168.1.50 of p1meter.local" />
+        </div>
+        <div id="rowP1Custom" style="display:none; margin-top:8px;">
+          <div style="margin-bottom:8px;">
+            <label for="setP1CustomUrl">Volledig adres van je meter</label>
+            <input type="text" id="setP1CustomUrl" placeholder="Bijv. http://192.168.1.50/api/data" />
+          </div>
+          <div>
+            <label for="setP1CustomField">Veldnaam voor actueel vermogen (in Watt)</label>
+            <input type="text" id="setP1CustomField" placeholder="Bijv. active_power_w of power" />
+          </div>
+        </div>
+        <button class="btn secondary" id="btnTestP1" style="margin-top:10px;">Controleer koppeling</button>
+        <div class="p1-status-text" id="p1StatusText">Nog niet gekoppeld. Kies je type P1-meter en vul het lokale adres in.</div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin:0 0 6px 0; font-size:0.95rem;">Back-up &amp; herstel (lokaal)</h3>
+        <p class="info-note" style="margin-top:0; margin-bottom:10px;">Bewaar een kopie van je dakprofiel, tarieven, eigen apparaten en besparingslogboek zodat je deze eenvoudig kunt meenemen naar een ander apparaat.</p>
+        <div class="btn-row" style="margin-top:0;">
+          <button type="button" class="btn secondary" id="btnExportBackup">Exporteer back-up</button>
+          <button type="button" class="btn secondary" id="btnImportBackup">Herstel back-up</button>
+        </div>
+        <input type="file" id="importBackupFile" accept=".json,application/json" style="display:none;" />
+      </div>
+
+      <div class="card">
+        <div class="toggle-row">
+          <div>
+            <div style="font-weight:600; font-size:0.9rem;">Donkere modus</div>
+            <div style="font-size:0.75rem; color:var(--muted);">Rustiger voor de ogen in de avond</div>
+          </div>
+          <button class="toggle-btn" id="toggleDark" aria-label="Donkere modus"></button>
+        </div>
+        <div class="toggle-row">
+          <div>
+            <div style="font-weight:600; font-size:0.9rem;">Live gegevens verversen</div>
+            <div style="font-size:0.75rem; color:var(--muted);">Stroomprijzen en weerbericht opnieuw ophalen</div>
+          </div>
+          <button class="btn secondary" id="btnRefresh" style="width:auto; padding:8px 12px; font-size:0.8rem;">Ververs</button>
+        </div>
+        <p class="info-note">
+          <strong>Privacy &amp; lokaal opslaan:</strong> Zonder account of abonnement. Al je instellingen, eigen apparaten en besparingen blijven veilig op je eigen telefoon of computer staan.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="vandaag">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"></circle><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"></path></svg>
+      Vandaag
+    </button>
+    <button class="nav-btn" data-tab="planner">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+      Planner
+    </button>
+    <button class="nav-btn" data-tab="besparing">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+      Besparing
+    </button>
+    <button class="nav-btn" data-tab="instellingen">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+      Instellingen
+    </button>
+  </nav>
+
+  <script>
+    const APP_PRICE_EUR = 14.95;
+
+    const DEFAULT_APPLIANCES = [
+      { id: 'wasmachine', name: 'Wasmachine', duration: 2, kwh: 1.2, peakW: 2000, custom: false },
+      { id: 'droger', name: 'Droger', duration: 2, kwh: 2.5, peakW: 2200, custom: false },
+      { id: 'vaatwasser', name: 'Vaatwasser', duration: 3, kwh: 1.4, peakW: 1900, custom: false },
+      { id: 'ebike', name: 'E-bike laden', duration: 4, kwh: 0.6, peakW: 150, custom: false }
+    ];
+
+    const SUPPLIER_PRESETS = {
+      anwb: { label: 'ANWB Energie', isFixed: false, fixedRate: null, fee: 0.02, note: 'Indicatieve inkoopvergoeding (~€0,02/kWh) ingevuld.' },
+      vattenfall: { label: 'Vattenfall', isFixed: true, fixedRate: 0.28, fee: null, note: 'Indicatief all-in tarief (~€0,28/kWh) ingevuld. Pas dit aan naar je eigen contract.' },
+      eneco: { label: 'Eneco', isFixed: true, fixedRate: 0.29, fee: null, note: 'Indicatief all-in tarief (~€0,29/kWh) ingevuld. Pas dit aan naar je eigen contract.' },
+      essent: { label: 'Essent', isFixed: true, fixedRate: 0.28, fee: null, note: 'Indicatief all-in tarief (~€0,28/kWh) ingevuld. Pas dit aan naar je eigen contract.' },
+      engie: { label: 'Engie', isFixed: true, fixedRate: 0.28, fee: null, note: 'Indicatief all-in tarief (~€0,28/kWh) ingevuld. Pas dit aan naar je eigen contract.' },
+      greenchoice: { label: 'Greenchoice', isFixed: true, fixedRate: 0.29, fee: null, note: 'Indicatief all-in tarief (~€0,29/kWh) ingevuld. Pas dit aan naar je eigen contract.' },
+      budgetenergie: { label: 'Budget Energie', isFixed: true, fixedRate: 0.27, fee: null, note: 'Indicatief all-in tarief (~€0,27/kWh) ingevuld. Pas dit aan naar je eigen contract.' },
+      vandebron: { label: 'Vandebron', isFixed: true, fixedRate: 0.29, fee: null, note: 'Indicatief all-in tarief (~€0,29/kWh) ingevuld. Pas dit aan naar je eigen contract.' },
+      oxxio: { label: 'Oxxio', isFixed: true, fixedRate: 0.28, fee: null, note: 'Indicatief all-in tarief (~€0,28/kWh) ingevuld. Pas dit aan naar je eigen contract.' },
+      dynamic: { label: 'Dynamisch', isFixed: false, fixedRate: null, fee: null, note: 'Vul je eigen inkoopvergoeding in.' },
+      fixed: { label: 'Vast/variabel', isFixed: true, fixedRate: null, fee: null, note: 'Vul je vaste all-in kWh-tarief in.' }
+    };
+
+    const DEFAULT_SETTINGS = {
+      contract: '',
+      tax: '',
+      fee: '',
+      fixedRate: '',
+      fixedRateOffPeak: '',
+      feedInRate: 0.02,
+      feedInFee: 0.00,
+      panels: '',
+      panelWp: 400,
+      tiltDegrees: '',
+      orientation: '',
+      inverterMaxW: '',
+      baseload: '',
+      shade: 'none',
+      city: '',
+      lat: null,
+      lon: null,
+      dark: false,
+      p1Enabled: false,
+      p1Type: 'homewizard',
+      p1Ip: '',
+      p1CustomUrl: '',
+      p1CustomField: 'active_power_w',
+      notifEnabled: false,
+      morningNotifEnabled: true,
+      onboardingDone: false
+    };
+
+    let state = {
+      settings: { ...DEFAULT_SETTINGS },
+      appliances: [...DEFAULT_APPLIANCES],
+      hours: [],
+      log: [],
+      isLive: false,
+      selectedAppliance: 'wasmachine',
+      selectedBarIdx: null,
+      lastCalculation: null,
+      lastFetchTime: 0,
+      p1Data: null,
+      p1Error: null,
+      p1Timer: null,
+      cheapestSummary: null,
+      restSurplusSummary: null,
+      lastMorningNotifDate: null,
+      wizTilt: 35
+    };
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function hasSolarPanels() { return Number(state.settings.panels) > 0; }
+
+    function getEffectivePanelWp() {
+      const wp = Number(state.settings.panelWp);
+      return (!isNaN(wp) && wp > 0) ? wp : 400;
+    }
+
+    function getEffectiveTiltDegrees() {
+      if (state.settings.tiltDegrees !== '' && state.settings.tiltDegrees !== null && state.settings.tiltDegrees !== undefined) {
+        const val = Number(state.settings.tiltDegrees);
+        if (!isNaN(val)) return Math.max(0, Math.min(90, val));
+      }
+      return 35;
+    }
+
+    function getEffectiveBaseloadW() {
+      if (state.settings.baseload === '' || state.settings.baseload === null || state.settings.baseload === undefined) {
+        return 250;
+      }
+      const val = Number(state.settings.baseload);
+      return isNaN(val) ? 250 : Math.max(0, val);
+    }
+
+    function isOffPeakHour(dateObj) {
+      const day = dateObj.getDay();
+      if (day === 0 || day === 6) return true;
+      const h = dateObj.getHours();
+      return (h >= 23 || h < 7);
+    }
+
+    function getFixedRateForHour(dateObj) {
+      const norm = state.settings.fixedRate !== '' && !isNaN(state.settings.fixedRate)
+        ? Number(state.settings.fixedRate)
+        : 0.28;
+      const offRaw = state.settings.fixedRateOffPeak;
+      const hasOffPeak = offRaw !== '' && offRaw !== null && offRaw !== undefined && !isNaN(offRaw);
+      if (hasOffPeak && isOffPeakHour(dateObj)) return Number(offRaw);
+      return norm;
+    }
+
+    function getExportValuePerKwh(h) {
+      if (isFixedContract()) {
+        const rate = Number(state.settings.feedInRate) || 0;
+        const fee = Number(state.settings.feedInFee) || 0;
+        return rate - fee;
+      }
+      if (state.settings.contract === 'anwb') return h.rawPrice;
+      const fee = Number(state.settings.fee) || 0;
+      return h.rawPrice - fee;
+    }
+
+    function orientationToAzimuth(ori) {
+      if (ori === 'zuidoost') return -45;
+      if (ori === 'zuidwest') return 45;
+      return 0;
+    }
+
+    function isFixedContract(val) {
+      const c = val !== undefined ? val : state.settings.contract;
+      const preset = SUPPLIER_PRESETS[c];
+      return !!(preset && preset.isFixed);
+    }
+
+    function getTotalMarkup() {
+      return (Number(state.settings.tax) || 0) + (Number(state.settings.fee) || 0);
+    }
+
+    function getShadeFactor() {
+      const s = state.settings.shade || 'none';
+      if (s === 'light') return 0.90;
+      if (s === 'moderate') return 0.75;
+      if (s === 'heavy') return 0.60;
+      return 1.0;
+    }
+
+    function estimatePanelKw(tiltedRadiationW, tempC = 15) {
+      if (!hasSolarPanels()) return 0;
+      const peakKw = (Number(state.settings.panels) || 0) * (getEffectivePanelWp() / 1000);
+      const baseEff = 0.86;
+      const tempLoss = Math.max(0, (tempC - 25) * 0.004);
+      const systemEff = baseEff * (1 - tempLoss);
+      const rawKw = Math.max(0, peakKw * (tiltedRadiationW / 1000) * systemEff * getShadeFactor());
+      const customMaxW = Number(state.settings.inverterMaxW);
+      const inverterMaxKw = (!isNaN(customMaxW) && customMaxW > 0) ? (customMaxW / 1000) : (peakKw * 0.9);
+      return Math.min(rawKw, inverterMaxKw);
+    }
+
+    function fmtEuro(val) {
+      const sign = val < 0 ? '-' : '';
+      return `${sign}€${Math.abs(val).toFixed(2).replace('.', ',')}`;
+    }
+
+    function fmtHour(date) {
+      return String(date.getHours()).padStart(2, '0') + ':00';
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.style.display = 'block';
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => { el.style.display = 'none'; }, 3200);
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabName));
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + tabName));
+    }
+
+    function loadStorage() {
+      try {
+        const s = localStorage.getItem('sc_anwb_settings_v3');
+        if (s) {
+          const parsed = JSON.parse(s);
+          if (parsed.tiltDegrees === undefined && parsed.tiltPercent !== undefined && parsed.tiltPercent !== '') {
+            parsed.tiltDegrees = parsed.tiltPercent;
+          }
+          state.settings = { ...DEFAULT_SETTINGS, ...parsed };
+        }
+        const l = localStorage.getItem('sc_anwb_log');
+        if (l) state.log = JSON.parse(l);
+        const a = localStorage.getItem('sc_custom_appliances_v1');
+        if (a) {
+          const parsed = JSON.parse(a);
+          if (Array.isArray(parsed) && parsed.length) state.appliances = parsed;
+        }
+      } catch (e) {}
+    }
+
+    function saveStorage() {
+      try {
+        localStorage.setItem('sc_anwb_settings_v3', JSON.stringify(state.settings));
+        localStorage.setItem('sc_anwb_log', JSON.stringify(state.log));
+        localStorage.setItem('sc_custom_appliances_v1', JSON.stringify(state.appliances));
+      } catch (e) {}
+    }
+
+    function applySolarVisibility() {
+      const showSolar = hasSolarPanels();
+      const setDisplay = (id, val) => { const el = document.getElementById(id); if (el) el.style.display = val; };
+      setDisplay('solarMatchCard', showSolar ? 'block' : 'none');
+      setDisplay('detailsRestSurplus', showSolar ? 'block' : 'none');
+      setDisplay('legendSolar', showSolar ? 'inline-flex' : 'none');
+      const chartTitle = document.getElementById('chartTitle');
+      if (chartTitle) chartTitle.textContent = showSolar ? '24-uurs stroomprijs & dak-zonkracht' : '24-uurs stroomprijs';
+      const kpiSolarSavedWrap = document.getElementById('kpiSolarSavedWrap');
+      if (kpiSolarSavedWrap) kpiSolarSavedWrap.style.visibility = showSolar ? 'visible' : 'hidden';
+      setDisplay('rowPanelWp', showSolar ? 'grid' : 'none');
+      setDisplay('rowRoofDetails', showSolar ? 'grid' : 'none');
+      setDisplay('rowInverterLimit', showSolar ? 'grid' : 'none');
+      setDisplay('rowFeedIn', showSolar ? 'grid' : 'none');
+      setDisplay('rowMorningNotifToggle', showSolar ? 'flex' : 'none');
+    }
+
+    function applyTheme() {
+      document.body.classList.toggle('dark', !!state.settings.dark);
+      const t = document.getElementById('toggleDark');
+      if (t) t.classList.toggle('on', !!state.settings.dark);
+      const presetInfo = SUPPLIER_PRESETS[state.settings.contract];
+      const labelContract = presetInfo ? presetInfo.label : 'Nog in te stellen';
+      const cityLabel = state.settings.city || 'geen woonplaats';
+
+      if (hasSolarPanels()) {
+        const oriLabel = state.settings.orientation === 'zuid' ? 'Zuid' :
+                         state.settings.orientation === 'zuidoost' ? 'ZO' :
+                         state.settings.orientation === 'zuidwest' ? 'ZW' :
+                         state.settings.orientation === 'oost-west' ? 'O-W' : 'richting?';
+        const panelsLabel = `${state.settings.panels}×${getEffectivePanelWp()}Wp`;
+        const tiltLabel = `${getEffectiveTiltDegrees()}°`;
+        const shadeTag = state.settings.shade === 'light' ? ' • lichte schaduw' :
+                         state.settings.shade === 'moderate' ? ' • bomen/schaduw' :
+                         state.settings.shade === 'heavy' ? ' • veel schaduw' : '';
+        document.getElementById('headerLocation').textContent =
+          `${labelContract} • ${cityLabel} • ${panelsLabel} • ${oriLabel} ${tiltLabel}${shadeTag}`;
+      } else {
+        document.getElementById('headerLocation').textContent =
+          `${labelContract} • ${cityLabel} • Stroomprijs-modus`;
+      }
+
+      const legendSolar = document.getElementById('legendSolar');
+      if (legendSolar && hasSolarPanels()) {
+        const oriShort = state.settings.orientation === 'zuid' ? 'Z' :
+                         state.settings.orientation === 'zuidoost' ? 'ZO' :
+                         state.settings.orientation === 'zuidwest' ? 'ZW' :
+                         state.settings.orientation === 'oost-west' ? 'O-W' : '';
+        legendSolar.innerHTML = oriShort
+          ? `<i class="line-swatch"></i>Zon (${getEffectiveTiltDegrees()}° ${oriShort})`
+          : `<i class="line-swatch"></i>Zonkracht dak`;
+      }
+      const lblBreakdownTitle = document.getElementById('lblBreakdownTitle');
+      if (lblBreakdownTitle) lblBreakdownTitle.textContent = `${labelContract} tariefopbouw (huidig uur, incl. btw)`;
+      const lblFeeName = document.getElementById('lblFeeName');
+      if (lblFeeName) lblFeeName.innerHTML = `Inkoopvergoeding (${labelContract}) <span class="tag-fixed">VAST</span>`;
+      const lblTotalName = document.getElementById('lblTotalName');
+      if (lblTotalName) lblTotalName.textContent = `Totaal ${labelContract} all-in afnameprijs`;
+      if (isFixedContract()) {
+        document.getElementById('lblTax').textContent = 'Incl. in tarief';
+        document.getElementById('lblFee').textContent = 'Incl. in tarief';
+      } else {
+        document.getElementById('lblTax').textContent = state.settings.tax !== '' ? fmtEuro(Number(state.settings.tax) || 0) : '€--';
+        document.getElementById('lblFee').textContent = state.settings.fee !== '' ? fmtEuro(Number(state.settings.fee) || 0) : '€--';
+      }
+
+      applySolarVisibility();
+    }
+
+    function generateFallbackHours() {
+      const now = new Date();
+      now.setHours(0, 0, 0, 0);
+      const markup = getTotalMarkup();
+      const arr = [];
+      for (let i = 0; i < 24; i++) {
+        const t = new Date(now.getTime() + i * 3600000);
+        const h = t.getHours();
+        let raw = 0.08;
+        if (h >= 0 && h <= 5) raw = 0.04 + Math.random() * 0.02;
+        else if (h >= 6 && h <= 9) raw = 0.11 + Math.random() * 0.04;
+        else if (h >= 10 && h <= 15) raw = 0.00 + Math.random() * 0.04;
+        else if (h >= 17 && h <= 21) raw = 0.18 + Math.random() * 0.06;
+        else raw = 0.09 + Math.random() * 0.03;
+
+        let solar = 0;
+        if (h >= 8 && h <= 17) solar = Math.round(Math.sin(((h - 8) / 9) * Math.PI) * 580);
+
+        const isFixedFb = isFixedContract();
+        const fixedValFb = getFixedRateForHour(t);
+        arr.push({
+          time: t,
+          rawPrice: isFixedFb ? fixedValFb : raw,
+          totalPrice: isFixedFb ? fixedValFb : (raw + markup),
+          solar: Math.max(0, solar),
+          temp: h >= 11 && h <= 16 ? 21 : 13
+        });
+      }
+      return arr;
+    }
+
+    function getCurrentHourItem() {
+      const hrs = state.hours;
+      if (!hrs.length) return null;
+      const h = new Date().getHours();
+      return hrs.find(x => x.time.getHours() === h) || hrs[0];
+    }
+
+    function getDaytimeHours(hrs) {
+      return hrs.filter(x => x.time.getHours() >= 6 && x.time.getHours() < 24);
+    }
+
+    function computeCheapestAdvice() {
+      const hrs = state.hours;
+      if (!hrs.length) return null;
+
+      const daytimeHrs = getDaytimeHours(hrs);
+      const pool = daytimeHrs.length ? daytimeHrs : hrs;
+      const sorted = [...pool].sort((a, b) => a.totalPrice - b.totalPrice);
+      const low = sorted[0];
+      const baseW = getEffectiveBaseloadW();
+      const baseKw = baseW / 1000;
+      const panelKw = estimatePanelKw(low.solar, low.temp);
+      const surplusKw = panelKw - baseKw;
+      const surplusW = Math.round(surplusKw * 1000);
+
+      let adviceNames = '';
+      let adviceDetail = '';
+      if (!hasSolarPanels()) {
+        adviceNames = 'Wasmachine of Vaatwasser';
+        adviceDetail = `Dit is het voordeligste moment van de dag om grotere apparaten aan te zetten.`;
+      } else if (surplusW >= 200) {
+        const bestMatch = findApplianceMatches(surplusKw, 1)[0];
+        adviceNames = bestMatch.combo.map(a => a.name).join(' + ');
+        const matchW = Math.round(bestMatch.sumKw * 1000);
+        const diffW = Math.round(bestMatch.diff * 1000);
+        adviceDetail = `Overschot op dat uur: ca. ${surplusW} W. Beste match: ${adviceNames} (ca. ${matchW} W gem., balans ${diffW >= 0 ? '+' : ''}${diffW} W).`;
+      } else {
+        const bestSolarHour = hrs
+          .map(h => ({ h, sKw: estimatePanelKw(h.solar, h.temp) - baseKw }))
+          .sort((a, b) => b.sKw - a.sKw)[0];
+        if (bestSolarHour && bestSolarHour.sKw >= 0.2) {
+          const bestSolarMatch = findApplianceMatches(bestSolarHour.sKw, 1)[0];
+          const solarNames = bestSolarMatch.combo.map(a => a.name).join(' + ');
+          const sW = Math.round(bestSolarHour.sKw * 1000);
+          adviceNames = `${solarNames} (om ${fmtHour(bestSolarHour.h.time)})`;
+          adviceDetail = `Om ${fmtHour(low.time)} is er te weinig zonoverschot. Beste zon-uur is ${fmtHour(bestSolarHour.h.time)} (ca. ${sW} W over) met: ${solarNames}.`;
+        } else {
+          adviceNames = 'Wasmachine of Vaatwasser (laag tarief)';
+          adviceDetail = `Geen bruikbaar zonoverschot verwacht in de komende 24 uur; gebruik dit goedkoopste uur voor je grootverbruikers.`;
+        }
+      }
+
+      const end = new Date(low.time.getTime() + 3600000);
+      return {
+        start: low.time,
+        end,
+        timeLabel: `${fmtHour(low.time)} – ${fmtHour(end)}`,
+        price: low.totalPrice,
+        surplusW,
+        adviceNames,
+        adviceDetail
+      };
+    }
+
+    function updateAlertBanner() {
+      const info = computeCheapestAdvice();
+      state.cheapestSummary = info;
+      if (!info) return;
+
+      document.getElementById('alertTimePill').textContent = info.timeLabel;
+      const negNote = info.price < 0 ? ' (negatief: geld toe!)' : '';
+      document.getElementById('alertBannerText').innerHTML =
+        `Goedkoopste stroom: <strong>${info.timeLabel}</strong> voor <strong>${fmtEuro(info.price)}/kWh</strong>${negNote}.<br>${escapeHtml(info.adviceDetail)}`;
+    }
+
+    function updateNotifUI() {
+      const t = document.getElementById('toggleNotif');
+      if (t) t.classList.toggle('on', !!state.settings.notifEnabled);
+      const tm = document.getElementById('toggleMorningNotif');
+      if (tm) tm.classList.toggle('on', !!state.settings.morningNotifEnabled);
+
+      const st = document.getElementById('notifStatusText');
+      if (!st) return;
+      if (!('Notification' in window)) {
+        st.innerHTML = 'Deze browser ondersteunt geen systeemmeldingen. Gebruik de melding-banner bovenaan of de knop <strong>Zet in agenda (.ics)</strong>.';
+        return;
+      }
+      const perm = Notification.permission;
+      if (perm === 'granted') {
+        st.innerHTML = `<strong style="color:var(--good);">Meldingen toegestaan!</strong> ${state.settings.notifEnabled ? 'Automatische melding staat aan.' : 'Zet de schakelaar hierboven aan voor automatische meldingen bij verversen.'}`;
+      } else if (perm === 'denied') {
+        st.innerHTML = `<strong style="color:var(--bad);">Geblokkeerd in browser.</strong> Sta meldingen toe in je browserinstellingen, of gebruik <strong>Zet in agenda (.ics)</strong>.`;
+      } else {
+        st.innerHTML = `Nog niet geactiveerd. Tik op de knop hierboven om meldingen toe te staan.`;
+      }
+    }
+
+    function sendCheapestNotification(forceToast = true) {
+      const info = state.cheapestSummary || computeCheapestAdvice();
+      if (!info) {
+        if (forceToast) showToast('Nog geen energiedata geladen.');
+        return;
+      }
+      const title = `StroomCoach: goedkoopst om ${info.timeLabel} (${fmtEuro(info.price)}/kWh)`;
+      const body = info.adviceDetail;
+      if ('Notification' in window && Notification.permission === 'granted') {
+        try {
+          new Notification(title, { body });
+          if (forceToast) showToast('Melding verstuurd!');
+          return;
+        } catch (e) {}
+      }
+      showToast(`🔔 ${info.timeLabel} (${fmtEuro(info.price)}/kWh) – Advies: ${info.adviceNames}`);
+    }
+
+    function requestAndSendNotification() {
+      if (!('Notification' in window)) {
+        updateNotifUI();
+        sendCheapestNotification(true);
+        return;
+      }
+      if (Notification.permission === 'granted') {
+        state.settings.notifEnabled = true;
+        saveStorage();
+        updateNotifUI();
+        sendCheapestNotification(true);
+        return;
+      }
+      Notification.requestPermission().then(perm => {
+        if (perm === 'granted') {
+          state.settings.notifEnabled = true;
+          saveStorage();
+        }
+        sendCheapestNotification(true);
+        updateNotifUI();
+      });
+    }
+
+    function padIcs(n) { return String(n).padStart(2, '0'); }
+
+    function formatIcsDate(d) {
+      return `${d.getUTCFullYear()}${padIcs(d.getUTCMonth()+1)}${padIcs(d.getUTCDate())}T${padIcs(d.getUTCHours())}${padIcs(d.getUTCMinutes())}00Z`;
+    }
+
+    function triggerDownload(content, filename, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function downloadCheapestIcs() {
+      const info = state.cheapestSummary || computeCheapestAdvice();
+      if (!info) { showToast('Geen data beschikbaar voor agenda-afspraak.'); return; }
+      const ics = [
+        'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Zon & StroomCoach//NL', 'CALSCALE:GREGORIAN',
+        'BEGIN:VEVENT',
+        `UID:stroomcoach-${info.start.getTime()}@zonenstroomcoach`,
+        `DTSTAMP:${formatIcsDate(new Date())}`,
+        `DTSTART:${formatIcsDate(info.start)}`,
+        `DTEND:${formatIcsDate(info.end)}`,
+        `SUMMARY:Goedkoopste stroom (${fmtEuro(info.price)}/kWh) - ${info.adviceNames}`,
+        `DESCRIPTION:${info.adviceDetail} (Zon & StroomCoach - ${state.settings.city || 'Nederland'})`.replace(/\n/g, '\\n'),
+        'BEGIN:VALARM', 'TRIGGER:-PT30M', 'ACTION:DISPLAY',
+        `DESCRIPTION:Goedkoopste stroom - ${info.adviceNames}`,
+        'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'
+      ].join('\r\n');
+      triggerDownload(ics, `stroomcoach-advies-${padIcs(info.start.getHours())}00.ics`, 'text/calendar;charset=utf-8');
+      showToast('Agenda-herinnering (.ics) gedownload!');
+    }
+
+    function downloadPlanIcs() {
+      const calc = state.lastCalculation;
+      if (!calc || !calc.startDate || !calc.endDate) {
+        showToast('Bereken eerst de beste starttijd.');
+        return;
+      }
+      const summary = `${calc.name} starten (bespaart ${fmtEuro(calc.savings)})`;
+      const desc = `Slim gepland via Zon & StroomCoach. Tijdvak: ${calc.timeLabel}. Verwachte besparing: ${fmtEuro(calc.savings)}.`;
+      const ics = [
+        'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Zon & StroomCoach//NL', 'CALSCALE:GREGORIAN',
+        'BEGIN:VEVENT',
+        `UID:stroomcoach-plan-${calc.startDate.getTime()}@zonenstroomcoach`,
+        `DTSTAMP:${formatIcsDate(new Date())}`,
+        `DTSTART:${formatIcsDate(calc.startDate)}`,
+        `DTEND:${formatIcsDate(calc.endDate)}`,
+        `SUMMARY:${summary}`,
+        `DESCRIPTION:${desc}`,
+        'BEGIN:VALARM', 'TRIGGER:-PT15M', 'ACTION:DISPLAY', `DESCRIPTION:${summary}`, 'END:VALARM',
+        'END:VEVENT', 'END:VCALENDAR'
+      ].join('\r\n');
+      triggerDownload(ics, `stroomcoach-${calc.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.ics`, 'text/calendar;charset=utf-8');
+      showToast(`Agenda-afspraak voor ${calc.name} gedownload!`);
+    }
+
+    function exportSavingsCsv() {
+      if (!state.log.length) { showToast('Geen sessies om te exporteren.'); return; }
+      const header = ['Datum', 'Apparaat', 'Tijdvak', 'Eigen zongebruik (kWh)', 'Besparing (EUR)'];
+      const rows = state.log.map(item => [
+        `"${String(item.date || '').replace(/"/g, '""')}"`,
+        `"${String(item.name || '').replace(/"/g, '""')}"`,
+        `"${String(item.timeLabel || '').replace(/"/g, '""')}"`,
+        Number(item.solarKwh || 0).toFixed(2).replace('.', ','),
+        Number(item.savings || 0).toFixed(2).replace('.', ',')
+      ].join(';'));
+      triggerDownload('\uFEFF' + [header.join(';'), ...rows].join('\r\n'), 'stroomcoach-besparingen.csv', 'text/csv;charset=utf-8');
+      showToast('CSV-overzicht gedownload!');
+    }
+
+    function exportBackupJson() {
+      const backup = {
+        app: 'Zon & StroomCoach',
+        version: '34-pro',
+        exportedAt: new Date().toISOString(),
+        settings: state.settings,
+        appliances: state.appliances,
+        log: state.log
+      };
+      triggerDownload(JSON.stringify(backup, null, 2), 'stroomcoach-backup.json', 'application/json;charset=utf-8');
+      showToast('Back-up opgeslagen (.json)!');
+    }
+
+    function importBackupJson(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(reader.result);
+          if (!data || !data.settings) throw new Error('Ongeldig back-upbestand');
+          state.settings = { ...DEFAULT_SETTINGS, ...data.settings };
+          if (Array.isArray(data.appliances) && data.appliances.length) state.appliances = data.appliances;
+          if (Array.isArray(data.log)) state.log = data.log;
+          saveStorage();
+          applyTheme();
+          syncSettingsUI();
+          renderAppliances();
+          renderSavings();
+          fetchLiveData(false);
+          startP1Polling();
+          showToast('Back-up succesvol hersteld!');
+        } catch (err) {
+          showToast('Kon back-up niet lezen: ongeldig bestand');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    async function fetchLiveData(showNotice = false) {
+      const statusEl = document.getElementById('dataStatus');
+      const tagSource = document.getElementById('tagSource');
+      statusEl.textContent = 'Ophalen...';
+      statusEl.classList.remove('sim');
+
+      const now = new Date();
+      const start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
+      const end = new Date(start.getTime() + 24 * 3600000);
+      const markup = getTotalMarkup();
+      const tiltDeg = getEffectiveTiltDegrees().toFixed(1);
+      const cb = Date.now();
+
+      const ezUrl = `https://api.energyzero.nl/v1/energyprices?fromDate=${start.toISOString()}&tillDate=${end.toISOString()}&interval=4&usageType=1&inclBtw=true&_=${cb}`;
+      const reqLat = (state.settings.lat !== null && !isNaN(state.settings.lat)) ? state.settings.lat : 52.0907;
+      const reqLon = (state.settings.lon !== null && !isNaN(state.settings.lon)) ? state.settings.lon : 5.1214;
+      const isEastWest = state.settings.orientation === 'oost-west';
+
+      try {
+        let solarMap = {}, tempMap = {}, ezData;
+        if (isEastWest) {
+          const omEastUrl = `https://api.open-meteo.com/v1/forecast?latitude=${reqLat}&longitude=${reqLon}&hourly=global_tilted_irradiance_instant,shortwave_radiation,temperature_2m&tilt=${tiltDeg}&azimuth=-90&forecast_days=2&timezone=Europe%2FAmsterdam&_=${cb}`;
+          const omWestUrl = `https://api.open-meteo.com/v1/forecast?latitude=${reqLat}&longitude=${reqLon}&hourly=global_tilted_irradiance_instant,shortwave_radiation&tilt=${tiltDeg}&azimuth=90&forecast_days=2&timezone=Europe%2FAmsterdam&_=${cb}`;
+          const [ezRes, omEastRes, omWestRes] = await Promise.all([
+            fetch(ezUrl, { cache: 'no-store' }),
+            fetch(omEastUrl, { cache: 'no-store' }),
+            fetch(omWestUrl, { cache: 'no-store' })
+          ]);
+          if (!ezRes.ok || !omEastRes.ok || !omWestRes.ok) throw new Error('API fout');
+          ezData = await ezRes.json();
+          const omEast = await omEastRes.json();
+          const omWest = await omWestRes.json();
+          const times = (omEast.hourly && omEast.hourly.time) || [];
+          const eGti = (omEast.hourly && omEast.hourly.global_tilted_irradiance_instant) || [];
+          const eRad = (omEast.hourly && omEast.hourly.shortwave_radiation) || [];
+          const wGti = (omWest.hourly && omWest.hourly.global_tilted_irradiance_instant) || [];
+          const wRad = (omWest.hourly && omWest.hourly.shortwave_radiation) || [];
+          const temps = (omEast.hourly && omEast.hourly.temperature_2m) || [];
+          times.forEach((iso, idx) => {
+            const k = iso.slice(0, 13);
+            const ev = (eGti[idx] !== undefined && eGti[idx] !== null) ? eGti[idx] : (eRad[idx] || 0);
+            const wv = (wGti[idx] !== undefined && wGti[idx] !== null) ? wGti[idx] : (wRad[idx] || 0);
+            solarMap[k] = (ev + wv) / 2;
+            tempMap[k] = (temps[idx] !== undefined && temps[idx] !== null) ? temps[idx] : 15;
+          });
+        } else {
+          const azimuth = orientationToAzimuth(state.settings.orientation);
+          const omUrl = `https://api.open-meteo.com/v1/forecast?latitude=${reqLat}&longitude=${reqLon}&hourly=global_tilted_irradiance_instant,shortwave_radiation,temperature_2m&tilt=${tiltDeg}&azimuth=${azimuth}&forecast_days=2&timezone=Europe%2FAmsterdam&_=${cb}`;
+          const [ezRes, omRes] = await Promise.all([
+            fetch(ezUrl, { cache: 'no-store' }),
+            fetch(omUrl, { cache: 'no-store' })
+          ]);
+          if (!ezRes.ok || !omRes.ok) throw new Error('API fout');
+          ezData = await ezRes.json();
+          const omData = await omRes.json();
+          const omTimes = (omData.hourly && omData.hourly.time) || [];
+          const omGti = (omData.hourly && omData.hourly.global_tilted_irradiance_instant) || [];
+          const omRad = (omData.hourly && omData.hourly.shortwave_radiation) || [];
+          const temps = (omData.hourly && omData.hourly.temperature_2m) || [];
+          omTimes.forEach((iso, idx) => {
+            const k = iso.slice(0, 13);
+            solarMap[k] = (omGti[idx] !== undefined && omGti[idx] !== null) ? omGti[idx] : (omRad[idx] || 0);
+            tempMap[k] = (temps[idx] !== undefined && temps[idx] !== null) ? temps[idx] : 15;
+          });
+        }
+
+        const prices = ezData.Prices || [];
+        const isFixed = isFixedContract();
+        const parsed = prices.map(p => {
+          const dt = new Date(p.readingDate);
+          const key = `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}T${String(dt.getHours()).padStart(2,'0')}`;
+          const raw = Number(p.price);
+          const fixedVal = getFixedRateForHour(dt);
+          return {
+            time: dt,
+            rawPrice: isFixed ? fixedVal : raw,
+            totalPrice: isFixed ? fixedVal : (raw + markup),
+            solar: Math.round(solarMap[key] || 0),
+            temp: tempMap[key] !== undefined ? tempMap[key] : 15
+          };
+        });
+
+        if (parsed.length < 6) throw new Error('Te weinig data');
+        state.hours = parsed.slice(0, 24);
+        state.isLive = true;
+        statusEl.textContent = 'Live data';
+        tagSource.textContent = 'LIVE';
+        tagSource.style.background = 'var(--good-bg)';
+        tagSource.style.color = 'var(--good)';
+        if (showNotice) showToast('Live data ververst');
+      } catch (err) {
+        state.hours = generateFallbackHours();
+        state.isLive = false;
+        statusEl.textContent = 'Simulatie';
+        statusEl.classList.add('sim');
+        tagSource.textContent = 'SIM';
+        tagSource.style.background = 'var(--warn-bg)';
+        tagSource.style.color = 'var(--warn)';
+        if (showNotice) showToast('Offline – simulatie actief');
+      }
+
+      state.lastFetchTime = Date.now();
+      const timeStr = new Date().toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' });
+      const updEl = document.getElementById('lastUpdated');
+      if (updEl) updEl.textContent = `Laatst ververst: ${timeStr}`;
+
+      renderVandaag();
+      if (state.lastCalculation) calculateBestWindow();
+
+      if (state.settings.notifEnabled && 'Notification' in window && Notification.permission === 'granted') {
+        sendCheapestNotification(false);
+      }
+    }
+
+    function normalizeP1BaseUrl(input) {
+      let raw = (input || '').trim();
+      if (!raw) return '';
+      raw = raw.replace(/^https?:\/\//i, '').replace(/\/.*$/, '');
+      return `http://${raw}`;
+    }
+
+    function updateP1FieldsVisibility() {
+      const sel = document.getElementById('setP1Type');
+      const val = sel ? sel.value : (state.settings.p1Type || 'homewizard');
+      const rowIp = document.getElementById('rowP1Ip');
+      const rowCustom = document.getElementById('rowP1Custom');
+      if (rowIp) rowIp.style.display = val === 'custom' ? 'none' : 'block';
+      if (rowCustom) rowCustom.style.display = val === 'custom' ? 'block' : 'none';
+    }
+
+    function getP1EndpointConfig() {
+      const type = state.settings.p1Type || 'homewizard';
+      const base = normalizeP1BaseUrl(state.settings.p1Ip);
+      if (type === 'homewizard') return { url: base ? `${base}/api/v1/data` : '', label: 'HomeWizard P1', type };
+      if (type === 'smartgateways') return { url: base ? `${base}/smartmeter/api/read` : '', label: 'Smart Gateways P1', type };
+      if (type === 'ecotracker') return { url: base ? `${base}/v1/json` : '', label: 'everHome EcoTracker', type };
+      return {
+        url: (state.settings.p1CustomUrl || '').trim(),
+        field: (state.settings.p1CustomField || 'active_power_w').trim(),
+        label: 'Eigen meter',
+        type: 'custom'
+      };
+    }
+
+    function extractP1PowerW(data, type, customField) {
+      if (type === 'homewizard') {
+        if (typeof data.active_power_w === 'number') return data.active_power_w;
+      } else if (type === 'smartgateways') {
+        const deliv = parseFloat(data.PowerDelivered_total ?? data.power_delivered ?? NaN);
+        const ret = parseFloat(data.PowerReturned_total ?? data.power_returned ?? NaN);
+        if (!isNaN(deliv) && !isNaN(ret)) return Math.round((deliv - ret) * 1000);
+        if (typeof data.active_power_w === 'number') return data.active_power_w;
+      } else if (type === 'ecotracker') {
+        if (typeof data.power === 'number') return data.power;
+        if (typeof data.active_power_w === 'number') return data.active_power_w;
+      } else if (type === 'custom') {
+        const path = (customField || 'active_power_w').split('.');
+        let cur = data;
+        for (const key of path) {
+          if (cur && typeof cur === 'object' && key in cur) cur = cur[key];
+          else { cur = undefined; break; }
+        }
+        const num = parseFloat(cur);
+        if (!isNaN(num)) return num;
+      }
+      return null;
+    }
+
+    function updateP1UI() {
+      const toggle = document.getElementById('toggleP1');
+      if (toggle) toggle.classList.toggle('on', !!state.settings.p1Enabled);
+      const statusEl = document.getElementById('p1StatusText');
+      const liveBar = document.getElementById('p1LiveBar');
+      const liveDot = document.getElementById('p1LiveDot');
+      const liveLabel = document.getElementById('p1LiveLabel');
+      const livePower = document.getElementById('p1LivePower');
+      const cfg = getP1EndpointConfig();
+
+      if (!state.settings.p1Enabled || !cfg.url) {
+        if (liveBar) liveBar.classList.remove('active');
+        if (statusEl && !state.p1Error) {
+          if (cfg.type === 'homewizard') statusEl.innerHTML = 'Uitgeschakeld. Zet in de HomeWizard Energy app <em>Instellingen → Meters → jouw P1-meter → Lokale API</em> aan.';
+          else if (cfg.type === 'smartgateways') statusEl.innerHTML = 'Uitgeschakeld. Vul het netwerkadres van je Smart Gateways P1 Gateway in.';
+          else if (cfg.type === 'ecotracker') statusEl.innerHTML = 'Uitgeschakeld. Vul het netwerkadres van je everHome EcoTracker P1 in.';
+          else statusEl.innerHTML = 'Uitgeschakeld. Vul een geldig adres en veldnaam in.';
+        }
+        return;
+      }
+
+      if (state.p1Data) {
+        const w = Math.round(state.p1Data.activePowerW);
+        const absW = Math.abs(w);
+        const isExport = w < 0;
+        const timeStr = new Date(state.p1Data.updatedAt).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        if (statusEl) statusEl.innerHTML = `<strong style="color:var(--good);">Verbonden (${cfg.label})</strong> (${timeStr}) &bull; Actueel: <strong>${isExport ? '-' + absW + ' W (teruglevering)' : absW + ' W (afname)'}</strong>`;
+        if (liveBar) {
+          liveBar.classList.add('active');
+          liveDot.className = 'p1-dot' + (isExport ? '' : ' import');
+          liveLabel.textContent = isExport ? 'P1 live: teruglevering' : 'P1 live: afname';
+          livePower.textContent = `${isExport ? '+' + absW + ' W over' : absW + ' W uit net'}`;
+          livePower.style.color = isExport ? 'var(--good)' : 'var(--warn)';
+        }
+      } else if (state.p1Error) {
+        if (statusEl) statusEl.innerHTML = `<strong style="color:var(--bad);">Geen verbinding:</strong> ${escapeHtml(state.p1Error)}`;
+        if (liveBar) {
+          liveBar.classList.add('active');
+          liveDot.className = 'p1-dot err';
+          liveLabel.textContent = 'P1 offline';
+          livePower.textContent = 'Gebruikt schatting';
+          livePower.style.color = 'var(--bad)';
+        }
+      }
+    }
+
+    async function fetchP1Data(showNotice = false) {
+      const cfg = getP1EndpointConfig();
+      if (!cfg.url) return;
+      try {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 3500);
+        const res = await fetch(cfg.url, { cache: 'no-store', signal: controller.signal });
+        clearTimeout(timeoutId);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const powerW = extractP1PowerW(data, cfg.type, cfg.field);
+        if (powerW === null || isNaN(powerW)) throw new Error('Onverwacht antwoord van P1-meter');
+        state.p1Data = { activePowerW: powerW, updatedAt: Date.now() };
+        state.p1Error = null;
+        if (showNotice) showToast(`${cfg.label} succesvol gekoppeld!`);
+      } catch (err) {
+        state.p1Data = null;
+        const isHttps = location.protocol === 'https:';
+        const isTimeout = err && err.name === 'AbortError';
+        if (isTimeout) state.p1Error = 'Time-out: het IP-adres reageert niet. Controleer of je op dezelfde wifi zit en of het meteradres klopt.';
+        else if (isHttps) state.p1Error = 'Browserblokkade mogelijk: een https-website mag lokale http-adressen (P1-meter) vaak niet uitlezen. Open de app lokaal of via een veilige bridge.';
+        else state.p1Error = 'Geen verbinding. Controleer het netwerkadres, wifi-netwerk en of de lokale API aanstaat op je meter.';
+        if (showNotice) showToast('Kan P1-meter niet bereiken');
+      }
+      updateP1UI();
+      if (state.hours.length && (state.selectedBarIdx === null || state.selectedBarIdx === 0)) {
+        renderSolarMatch(getCurrentHourItem());
+      }
+    }
+
+    function stopP1Polling() {
+      if (state.p1Timer) { clearInterval(state.p1Timer); state.p1Timer = null; }
+    }
+
+    function startP1Polling() {
+      stopP1Polling();
+      const cfg = getP1EndpointConfig();
+      if (!state.settings.p1Enabled || !cfg.url) { updateP1UI(); return; }
+      fetchP1Data(false);
+      state.p1Timer = setInterval(() => {
+        if (document.visibilityState === 'visible') fetchP1Data(false);
+      }, 5000);
+    }
+
+    function findApplianceMatches(surplusKw, maxResults = 6) {
+      const items = state.appliances.slice(0, 10).map(a => ({ ...a, avgKw: a.kwh / Math.max(0.25, a.duration) }));
+      const candidates = [];
+      const n = items.length;
+      for (let mask = 1; mask < (1 << n); mask++) {
+        let bitCount = 0;
+        for (let i = 0; i < n; i++) if (mask & (1 << i)) bitCount++;
+        if (bitCount > 3) continue;
+        const combo = [];
+        let sumKw = 0, maxPeakW = 0;
+        for (let i = 0; i < n; i++) {
+          if (mask & (1 << i)) {
+            combo.push(items[i]);
+            sumKw += items[i].avgKw;
+            const pk = Number(items[i].peakW) || 0;
+            if (pk > maxPeakW) maxPeakW = pk;
+          }
+        }
+        const diff = sumKw - surplusKw;
+        const score = Math.abs(diff) + (diff > 0 ? diff * 0.15 : 0) + (combo.length - 1) * 0.025;
+        candidates.push({ combo, sumKw, maxPeakW, diff, score });
+      }
+      candidates.sort((a, b) => a.score - b.score);
+      return candidates.slice(0, maxResults);
+    }
+
+    function renderLowestAppliancesList(introLabel) {
+      const items = [...state.appliances]
+        .map(a => ({ ...a, avgKw: a.kwh / Math.max(0.25, a.duration) }))
+        .sort((a, b) => a.avgKw - b.avgKw)
+        .slice(0, 6);
+      const listHtml = items.map((a, idx) => `
+        <li class="match-option">
+          <div class="match-option-top">
+            <span class="match-option-name">${idx + 1}. ${escapeHtml(a.name)}</span>
+            <span class="match-option-power">ca. ${Math.round(a.avgKw * 1000)} W gem.</span>
+          </div>
+          <div class="match-option-meta">
+            <span>${a.duration} uur &bull; ${Number(a.kwh).toFixed(1).replace('.', ',')} kWh totaal</span>
+            <span class="match-option-balance warn">Verbruik uit het net</span>
+          </div>
+        </li>
+      `).join('');
+      return `<strong>${escapeHtml(introLabel)}</strong><ul class="match-options-list">${listHtml}</ul>`;
+    }
+
+    function renderApplianceMatchesList(surplusKw, introLabel) {
+      const matches = findApplianceMatches(surplusKw, 6);
+      const listHtml = matches.map((m, idx) => {
+        const names = m.combo.map(a => escapeHtml(a.name)).join(' + ');
+        const totalAppW = Math.round(m.sumKw * 1000);
+        const diffW = Math.round(m.diff * 1000);
+        const surplusW = Math.round(surplusKw * 1000);
+        let balanceText = '', balanceClass = 'good';
+        if (Math.abs(diffW) <= 80) { balanceText = `Balans: vrijwel 0 W (${diffW > 0 ? '+' : ''}${diffW} W)`; balanceClass = 'good'; }
+        else if (diffW > 0) { balanceText = `Nog ca. ${diffW} W uit het net`; balanceClass = 'warn'; }
+        else { balanceText = `Nog ca. ${Math.abs(diffW)} W teruglevering`; balanceClass = 'good'; }
+        const peakHint = (m.maxPeakW > 0 && m.maxPeakW > surplusW + 150) ? ` &bull; Piek opwarmen: ca. ${m.maxPeakW} W` : '';
+        const isBest = idx === 0;
+        const badge = isBest ? `<span class="match-option-badge">Beste match</span>` : '';
+        const typeLabel = m.combo.length > 1 ? `Combinatie (${m.combo.length} apparaten)` : 'Enkel apparaat';
+        return `
+          <li class="match-option ${isBest ? 'best' : ''}">
+            <div class="match-option-top">
+              <span class="match-option-name">${idx + 1}. ${names}${badge}</span>
+              <span class="match-option-power">ca. ${totalAppW} W gem.</span>
+            </div>
+            <div class="match-option-meta">
+              <span>${typeLabel} &bull; ${m.sumKw.toFixed(2).replace('.', ',')} kWh/u${peakHint}</span>
+              <span class="match-option-balance ${balanceClass}">${balanceText}</span>
+            </div>
+          </li>
+        `;
+      }).join('');
+
+      return `<strong>${escapeHtml(introLabel)}</strong><ul class="match-options-list">${listHtml}</ul><div class="match-delta">Let op: bij o.a. wasmachine, droger en vaatwasser is het <strong>piekvermogen tijdens opwarmen</strong> hoger dan het uurgemiddelde.</div>`;
+    }
+
+    function renderSolarMatch(hourItem) {
+      if (!hourItem || !hasSolarPanels()) return;
+      const card = document.getElementById('solarMatchCard');
+      const pill = document.getElementById('matchHourPill');
+      const genEl = document.getElementById('matchGen');
+      const baseEl = document.getElementById('matchBase');
+      const surplusEl = document.getElementById('matchSurplus');
+      const bodyEl = document.getElementById('matchAdviceBody');
+
+      const panelKw = estimatePanelKw(hourItem.solar, hourItem.temp);
+      const panelW = Math.round(panelKw * 1000);
+      const baseW = getEffectiveBaseloadW();
+      const baseKw = baseW / 1000;
+      const surplusKw = panelKw - baseKw;
+      const surplusW = Math.round(surplusKw * 1000);
+      const isNow = state.hours.length && hourItem.time.getHours() === new Date().getHours();
+      const useLiveP1 = isNow && state.settings.p1Enabled && state.p1Data !== null;
+
+      if (useLiveP1) {
+        const netW = Math.round(state.p1Data.activePowerW);
+        const liveSurplusW = -netW;
+        const liveSurplusKw = liveSurplusW / 1000;
+        pill.textContent = `Live P1 (${fmtHour(hourItem.time)})`;
+        genEl.textContent = `${panelW} W (schatting)`;
+        baseEl.textContent = `Verrekend in P1`;
+        if (liveSurplusW < 200) {
+          card.classList.remove('surplus');
+          surplusEl.textContent = `${Math.max(0, liveSurplusW)} W`;
+          surplusEl.style.color = 'var(--muted)';
+          const bestFuture = state.hours.map(h => ({ h, sKw: estimatePanelKw(h.solar, h.temp) - baseKw })).sort((a, b) => b.sKw - a.sKw)[0];
+          const extraHtml = (bestFuture && bestFuture.sKw >= 0.2)
+            ? `<div class="match-delta" style="margin-bottom:10px;">Prognose beste uur: <strong>${fmtHour(bestFuture.h.time)}</strong> met ca. <strong>${Math.round(bestFuture.sKw * 1000)} W</strong> overschot.</div>${renderApplianceMatchesList(bestFuture.sKw, `Beste apparaten voor ${Math.round(bestFuture.sKw * 1000)} W zonoverschot (om ${fmtHour(bestFuture.h.time)}):`)}`
+            : renderLowestAppliancesList(`Geen bruikbaar zonoverschot — apparaten op laagste verbruik:`);
+          bodyEl.innerHTML = `<strong>Te weinig live overschot (${Math.max(0, liveSurplusW)} W).</strong> Voor het aanbevelen van een grootverbruiker rekenen we met minstens 200 W overschot. Je verbruikt nu <strong>${Math.max(0, netW)} W</strong> uit het net.${extraHtml}`;
+          return;
+        }
+        card.classList.add('surplus');
+        surplusEl.textContent = `${liveSurplusW} W (${liveSurplusKw.toFixed(2).replace('.', ',')} kWh/u)`;
+        surplusEl.style.color = 'var(--good)';
+        bodyEl.innerHTML = renderApplianceMatchesList(liveSurplusKw, `Apparaten om ${liveSurplusW} W live overschot te benutten:`);
+        return;
+      }
+
+      pill.textContent = isNow ? `Nu (${fmtHour(hourItem.time)})` : `Uur ${fmtHour(hourItem.time)}`;
+      genEl.textContent = `${panelW} W (${panelKw.toFixed(2).replace('.', ',')} kWh/u)`;
+      baseEl.textContent = `${baseW} W`;
+
+      if (surplusW < 200) {
+        card.classList.remove('surplus');
+        surplusEl.textContent = `${Math.max(0, surplusW)} W`;
+        surplusEl.style.color = 'var(--muted)';
+        const bestFuture = state.hours.map(h => ({ h, sKw: estimatePanelKw(h.solar, h.temp) - baseKw })).sort((a, b) => b.sKw - a.sKw)[0];
+        if (bestFuture && bestFuture.sKw >= 0.2) {
+          const bfW = Math.round(bestFuture.sKw * 1000);
+          bodyEl.innerHTML = `<strong>Te weinig overschot voor een grootverbruiker (${Math.max(0, surplusW)} W).</strong> Na aftrek van ${baseW} W basisverbruik blijft er op dit uur minder dan 200 W over.<div class="match-delta" style="margin-bottom:10px;">Beste moment vandaag: <strong>${fmtHour(bestFuture.h.time)}</strong> met ca. <strong>${bfW} W</strong> (${bestFuture.sKw.toFixed(2).replace('.', ',')} kWh/u) netto overschot.</div>${renderApplianceMatchesList(bestFuture.sKw, `Beste apparaten om ${bfW} W zonoverschot (om ${fmtHour(bestFuture.h.time)}) direct te gebruiken:`)}`;
+        } else {
+          bodyEl.innerHTML = `<strong>Op dit moment geen zonne-overschot verwacht.</strong> Je panelen wekken onvoldoende op boven je ${baseW} W basisverbruik.${renderLowestAppliancesList(`Apparaten gerangschikt op laagste verbruik:`)}`;
+        }
+        return;
+      }
+
+      card.classList.add('surplus');
+      surplusEl.textContent = `${surplusW} W (${surplusKw.toFixed(2).replace('.', ',')} kWh/u)`;
+      surplusEl.style.color = 'var(--good)';
+      bodyEl.innerHTML = renderApplianceMatchesList(surplusKw, `Apparaten om ${surplusW} W (${surplusKw.toFixed(2).replace('.', ',')} kWh/u) overschot te benutten:`);
+    }
+
+    function renderVandaag() {
+      const hrs = state.hours;
+      if (!hrs.length) return;
+      const daytimeHrs = getDaytimeHours(hrs);
+      const lowPool = daytimeHrs.length ? daytimeHrs : hrs;
+      const low = [...lowPool].sort((a, b) => a.totalPrice - b.totalPrice)[0];
+      const high = [...hrs].sort((a, b) => b.totalPrice - a.totalPrice)[0];
+      const cur = getCurrentHourItem();
+      const exportVal = getExportValuePerKwh(cur);
+
+      document.getElementById('kpiNow').textContent = fmtEuro(cur.totalPrice);
+      document.getElementById('kpiNow').style.color = cur.totalPrice < 0 ? 'var(--neg)' : 'var(--text)';
+      document.getElementById('kpiNowSub').textContent = hasSolarPanels() ? `${cur.solar} W/m² dak` : 'all-in / kWh';
+      document.getElementById('kpiLow').textContent = fmtEuro(low.totalPrice);
+      document.getElementById('kpiLow').style.color = low.totalPrice < 0 ? 'var(--neg)' : 'var(--good)';
+      document.getElementById('kpiLowTime').textContent = fmtHour(low.time);
+      document.getElementById('kpiHigh').textContent = fmtEuro(high.totalPrice);
+      document.getElementById('kpiHighTime').textContent = fmtHour(high.time);
+
+      document.getElementById('lblSpotNow').textContent = fmtEuro(cur.rawPrice);
+      document.getElementById('lblTotalNow').textContent = fmtEuro(cur.totalPrice);
+      const exportEl = document.getElementById('lblExportNow');
+      if (exportEl) {
+        exportEl.textContent = exportVal < 0 ? `${fmtEuro(exportVal)} (boete!)` : fmtEuro(exportVal);
+        exportEl.style.color = exportVal < 0 ? 'var(--bad)' : 'var(--good)';
+      }
+
+      const avg = hrs.reduce((s, h) => s + h.totalPrice, 0) / hrs.length;
+      const hero = document.getElementById('heroCard');
+      hero.classList.remove('good', 'warn', 'bad', 'neg');
+      const curPanelW = Math.round(estimatePanelKw(cur.solar, cur.temp) * 1000);
+      const solarSuffix = hasSolarPanels() ? ` (opwek: ca. ${curPanelW} W)` : '';
+
+      if (cur.totalPrice < 0) {
+        hero.classList.add('neg');
+        document.getElementById('heroBadge').textContent = 'Paars • All-in prijs negatief!';
+        document.getElementById('heroTitle').textContent = 'Stroom uit het net levert nu geld op!';
+        document.getElementById('heroText').textContent = `Je ontvangt nu ${fmtEuro(Math.abs(cur.totalPrice))}/kWh bij stroomverbruik uit het net. Ideaal moment voor grootverbruikers!`;
+      } else if (!isFixedContract() && cur.rawPrice < 0 && hasSolarPanels()) {
+        hero.classList.add('warn');
+        document.getElementById('heroBadge').textContent = 'Oranje • Negatieve beursprijs!';
+        document.getElementById('heroTitle').textContent = 'Terugleveren kost nu geld — verbruik zelf!';
+        document.getElementById('heroText').textContent = `De kale beursprijs is ${fmtEuro(cur.rawPrice)}/kWh${solarSuffix}. Zonder saldering betaal je bij teruglevering; zet je zonnestroom nu zelf in.`;
+      } else if (cur.totalPrice <= avg * 0.9 || (hasSolarPanels() && curPanelW > 500)) {
+        hero.classList.add('good');
+        document.getElementById('heroBadge').textContent = 'Groen • Voordelig uur';
+        document.getElementById('heroTitle').textContent = 'Prima tijd om apparaten aan te zetten!';
+        document.getElementById('heroText').textContent = `Je betaalt nu ${fmtEuro(cur.totalPrice)}/kWh${solarSuffix}. Goedkoopste uur: ${fmtHour(low.time)} (${fmtEuro(low.totalPrice)}/kWh).`;
+      } else if (cur.totalPrice >= avg * 1.15) {
+        hero.classList.add('bad');
+        document.getElementById('heroBadge').textContent = 'Rood • Duur uur';
+        document.getElementById('heroTitle').textContent = 'Wacht even met grootverbruikers';
+        document.getElementById('heroText').textContent = `Nu betaal je ${fmtEuro(cur.totalPrice)}/kWh${solarSuffix}. Het voordeligste moment is om ${fmtHour(low.time)} (${fmtEuro(low.totalPrice)}/kWh).`;
+      } else {
+        hero.classList.add('warn');
+        document.getElementById('heroBadge').textContent = 'Oranje • Normaal tarief';
+        document.getElementById('heroTitle').textContent = 'Gemiddelde stroomprijs op dit moment';
+        document.getElementById('heroText').textContent = `Huidig tarief: ${fmtEuro(cur.totalPrice)}/kWh${solarSuffix}. Voor maximale besparing plan je de was rond ${fmtHour(low.time)}.`;
+      }
+
+      const bar = document.getElementById('assumptionBar');
+      const barTxt = document.getElementById('assumptionBarText');
+      if (bar && barTxt) {
+        const missing = [];
+        if (!state.settings.contract) missing.push('leverancier');
+        else if (isFixedContract() && state.settings.fixedRate === '') missing.push('vast tarief');
+        else if (!isFixedContract() && (state.settings.tax === '' || state.settings.fee === '')) missing.push('energiebelasting/inkoopvergoeding');
+        if (state.settings.baseload === '') missing.push('basisverbruik (standaard 250 W)');
+        if (missing.length > 0) {
+          barTxt.textContent = `Aannames actief: ${missing.join(', ')} nog niet ingevuld.`;
+          bar.classList.add('show');
+        } else {
+          bar.classList.remove('show');
+        }
+      }
+      const expDisc = document.getElementById('exportDisclaimer');
+      if (expDisc) {
+        expDisc.textContent = isFixedContract()
+          ? 'Terugleververgoeding en -kosten zijn gebaseerd op jouw eigen invoer; controleer je jaarrekening.'
+          : 'Bij dynamische contracten kan je echte terugleveropbrengst afwijken van de kale beursprijs door opslag of salderingsregels.';
+      }
+
+      updateAlertBanner();
+      renderSolarMatch(cur);
+      renderRestSurplus();
+      renderChart(hrs, avg);
+    }
+
+    function computeRestSurplusToday() {
+      const hrs = state.hours;
+      if (!hrs.length || !hasSolarPanels()) return null;
+      const baseKw = getEffectiveBaseloadW() / 1000;
+      let grossSurplusKwh = 0, peakHour = null, peakSurplusKw = 0;
+      hrs.forEach(h => {
+        const sKw = Math.max(0, estimatePanelKw(h.solar, h.temp) - baseKw);
+        grossSurplusKwh += sKw;
+        if (sKw > peakSurplusKw) { peakSurplusKw = sKw; peakHour = h; }
+      });
+      const todayStr = new Date().toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' });
+      const loggedSolarToday = state.log.filter(x => x.date === todayStr).reduce((s, x) => s + (Number(x.solarKwh) || 0), 0);
+      let usedKwh = loggedSolarToday, usedLabel = 'al ingepland vandaag';
+      if (usedKwh <= 0.01 && grossSurplusKwh > 0.2) {
+        const fittingFirst = [...state.appliances].filter(a => a.kwh <= grossSurplusKwh).sort((a, b) => b.kwh - a.kwh)[0] || state.appliances[0];
+        usedKwh = Math.min(grossSurplusKwh, fittingFirst.kwh);
+        usedLabel = `na inzet van ${fittingFirst.name}`;
+      }
+      const restKwh = Math.max(0, grossSurplusKwh - usedKwh);
+      let extraApp = null;
+      if (restKwh >= 0.4) {
+        const fittingExtra = [...state.appliances].filter(a => a.kwh <= restKwh + 0.35).sort((a, b) => Math.abs(a.kwh - restKwh) - Math.abs(b.kwh - restKwh));
+        extraApp = fittingExtra[0] || [...state.appliances].sort((a, b) => a.kwh - b.kwh)[0];
+      }
+      return { grossSurplusKwh, usedKwh, usedLabel, restKwh, extraApp, peakHourLabel: peakHour ? fmtHour(peakHour.time) : '12:00' };
+    }
+
+    function renderRestSurplus() {
+      const info = computeRestSurplusToday();
+      state.restSurplusSummary = info;
+      if (!info) return;
+      const card = document.getElementById('restSurplusCard');
+      const grossEl = document.getElementById('restGrossKwh');
+      const usedEl = document.getElementById('restUsedKwh');
+      const leftEl = document.getElementById('restLeftKwh');
+      const bodyEl = document.getElementById('restSurplusBody');
+      if (!card || !bodyEl) return;
+      grossEl.textContent = `${info.grossSurplusKwh.toFixed(1).replace('.', ',')} kWh`;
+      usedEl.textContent = `${info.usedKwh.toFixed(1).replace('.', ',')} kWh`;
+      leftEl.textContent = `${info.restKwh.toFixed(1).replace('.', ',')} kWh`;
+      if (info.restKwh >= 0.4 && info.extraApp) {
+        card.classList.remove('clear');
+        leftEl.style.color = 'var(--accent)';
+        bodyEl.innerHTML = `<strong>Je hebt vandaag ca. ${info.grossSurplusKwh.toFixed(1).replace('.', ',')} kWh zonoverschot</strong> (${escapeHtml(info.usedLabel)} blijft nog ca. <strong>${info.restKwh.toFixed(1).replace('.', ',')} kWh</strong> over tijdens de zonuren).<br>Tip voor je <strong>08:00u dagplan</strong>: plan de <strong>${escapeHtml(info.extraApp.name)}</strong> (${info.extraApp.kwh.toFixed(1).replace('.', ',')} kWh, ca. ${info.extraApp.duration} uur) rond <strong>${info.peakHourLabel}</strong> om deze zonnestroom direct op te maken.`;
+      } else {
+        card.classList.add('clear');
+        leftEl.style.color = 'var(--good)';
+        bodyEl.innerHTML = `<strong>Vrijwel volledig benut.</strong> Je verwachte zonoverschot (${info.grossSurplusKwh.toFixed(1).replace('.', ',')} kWh) is al gepland of de zon schijnt vandaag te weinig voor een extra apparaat.`;
+      }
+    }
+
+    function sendMorning0800Notification(forceToast = true) {
+      const info = state.restSurplusSummary || computeRestSurplusToday();
+      if (!info) { if (forceToast) showToast('Nog geen zonnedata geladen.'); return; }
+      const title = info.extraApp ? `StroomCoach 08:00u dagplan: ${info.grossSurplusKwh.toFixed(1).replace('.', ',')} kWh zonoverschot` : `StroomCoach 08:00u: weinig zonoverschot vandaag`;
+      const body = info.extraApp ? `Plan de ${info.extraApp.name} (${info.extraApp.kwh.toFixed(1).replace('.', ',')} kWh) rond ${info.peakHourLabel} om je eigen zonnestroom direct te gebruiken.` : `Bekijk in de Planner het goedkoopste uur voor je grootverbruikers vandaag.`;
+      if ('Notification' in window && Notification.permission === 'granted') {
+        try { new Notification(title, { body }); if (forceToast) showToast('08:00u dagplan-melding verstuurd!'); return; } catch (e) {}
+      }
+      showToast(`🌅 ${title} — ${body}`);
+    }
+
+    function downloadMorning0800Ics() {
+      const info = state.restSurplusSummary || computeRestSurplusToday();
+      if (!info) { showToast('Geen data beschikbaar voor agenda-afspraak.'); return; }
+      const start = new Date();
+      start.setHours(8, 0, 0, 0);
+      if (start < new Date()) start.setDate(start.getDate() + 1);
+      const end = new Date(start.getTime() + 1800000);
+      const summary = info.extraApp ? `Dagplan (${info.grossSurplusKwh.toFixed(1).replace('.', ',')} kWh zon) - zet ${info.extraApp.name} rond ${info.peakHourLabel} aan` : `StroomCoach ochtendcheck (dagplan)`;
+      const desc = info.extraApp ? `Verwacht zonoverschot: ${info.grossSurplusKwh.toFixed(1).replace('.', ',')} kWh. Tip: plan de ${info.extraApp.name} rond ${info.peakHourLabel}.` : `Controleer in Zon & StroomCoach het beste moment om vandaag apparaten aan te zetten.`;
+      const ics = [
+        'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Zon & StroomCoach//NL', 'CALSCALE:GREGORIAN',
+        'BEGIN:VEVENT',
+        `UID:stroomcoach-0800-${start.getFullYear()}${padIcs(start.getMonth()+1)}${padIcs(start.getDate())}@zonenstroomcoach`,
+        `DTSTAMP:${formatIcsDate(new Date())}`,
+        `DTSTART:${formatIcsDate(start)}`,
+        `DTEND:${formatIcsDate(end)}`,
+        `SUMMARY:${summary}`,
+        `DESCRIPTION:${desc}`,
+        'BEGIN:VALARM', 'TRIGGER:PT0M', 'ACTION:DISPLAY', `DESCRIPTION:${summary}`, 'END:VALARM',
+        'END:VEVENT', 'END:VCALENDAR'
+      ].join('\r\n');
+      triggerDownload(ics, 'stroomcoach-dagplan-0800.ics', 'text/calendar;charset=utf-8');
+      showToast('08:00u dagplan-herinnering (.ics) gedownload!');
+    }
+
+    function checkMorning0800Timer() {
+      if (!state.settings.morningNotifEnabled || !hasSolarPanels()) return;
+      const now = new Date();
+      const todayKey = `${now.getFullYear()}-${now.getMonth()+1}-${now.getDate()}`;
+      if (now.getHours() === 8 && now.getMinutes() <= 5 && state.lastMorningNotifDate !== todayKey) {
+        state.lastMorningNotifDate = todayKey;
+        sendMorning0800Notification(false);
+      }
+    }
+
+    function renderChart(hrs, avg) {
+      const svg = document.getElementById('priceChart');
+      const W = 640, H = 255;
+      const showSolar = hasSolarPanels();
+      const padL = 48, padR = showSolar ? 48 : 20, padT = 22, padB = 34;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
+      const dataMinP = Math.min(...hrs.map(h => h.totalPrice));
+      const dataMaxP = Math.max(...hrs.map(h => h.totalPrice));
+      const yMin = dataMinP < 0 ? Math.floor((dataMinP - 0.02) * 20) / 20 : 0;
+      const yMax = Math.max(Math.ceil((dataMaxP + 0.03) * 20) / 20, 0.30);
+      const yRange = yMax - yMin;
+      const priceToY = (p) => padT + ((yMax - p) / yRange) * plotH;
+      const zeroY = priceToY(0);
+      const sMax = Math.max(Math.ceil(Math.max(...hrs.map(h => h.solar), 100) / 100) * 100, 400);
+      const solarToY = (s) => padT + plotH - (Math.max(0, s) / sMax) * plotH;
+
+      let html = `<defs><linearGradient id="sunAreaGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="var(--sun)" stop-opacity="0.28"/><stop offset="100%" stop-color="var(--sun)" stop-opacity="0.02"/></linearGradient></defs>`;
+      for (let i = 0; i <= 5; i++) {
+        const val = yMin + (i / 5) * yRange;
+        const y = priceToY(val);
+        html += `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="var(--grid-line)" stroke-width="1" stroke-dasharray="3,3" />`;
+        html += `<text x="${padL - 7}" y="${(y + 3.5).toFixed(1)}" font-size="10" fill="var(--muted)" text-anchor="end">${fmtEuro(val)}</text>`;
+      }
+      if (showSolar) {
+        for (let i = 0; i <= 4; i++) {
+          const sVal = (i / 4) * sMax;
+          html += `<text x="${W - padR + 7}" y="${(solarToY(sVal) + 3.5).toFixed(1)}" font-size="10" fill="var(--sun)" opacity="0.85" text-anchor="start">${Math.round(sVal)} W</text>`;
+        }
+      }
+      const daytimeHrs = getDaytimeHours(hrs);
+      const minDayPrice = daytimeHrs.length ? Math.min(...daytimeHrs.map(h => h.totalPrice)) : null;
+      const barStep = plotW / hrs.length;
+      const barW = Math.max(barStep - 4, 8);
+      let sunPoints = [];
+
+      hrs.forEach((h, i) => {
+        const cx = padL + i * barStep + barStep / 2;
+        const x = cx - barW / 2;
+        const valY = priceToY(h.totalPrice);
+        const topY = Math.min(valY, zeroY);
+        const bh = Math.max(3, Math.abs(valY - zeroY));
+        const hourNum = h.time.getHours();
+        const isCheapestDayHour = (hourNum >= 6 && hourNum < 24 && minDayPrice !== null && Math.abs(h.totalPrice - minDayPrice) < 0.0001);
+        let fill = 'var(--chart-low)';
+        if (isCheapestDayHour) fill = 'var(--chart-cheapest)';
+        else if (h.totalPrice < 0) fill = 'var(--chart-neg)';
+        const isSel = state.selectedBarIdx === i ? 'selected' : '';
+        const isCurrentHour = h.time.getHours() === new Date().getHours();
+        html += `<rect class="chart-bar ${isSel}" x="${x.toFixed(1)}" y="${topY.toFixed(1)}" width="${barW.toFixed(1)}" height="${bh.toFixed(1)}" rx="3" fill="${fill}" opacity="${isCurrentHour ? '1' : '0.84'}" data-idx="${i}"></rect>`;
+        if (isCurrentHour) html += `<text x="${cx.toFixed(1)}" y="${padT - 7}" font-size="9.5" font-weight="700" fill="var(--accent)" text-anchor="middle">NU</text>`;
+        if (i % 3 === 0 || i === hrs.length - 1) html += `<text x="${cx.toFixed(1)}" y="${H - 12}" font-size="10" fill="var(--muted)" text-anchor="middle">${String(h.time.getHours()).padStart(2,'0')}u</text>`;
+        if (showSolar) sunPoints.push({ x: cx, y: solarToY(h.solar) });
+      });
+
+      html += `<line x1="${padL}" y1="${zeroY.toFixed(1)}" x2="${W - padR}" y2="${zeroY.toFixed(1)}" stroke="var(--zero-line)" stroke-width="1.5" />`;
+      if (showSolar && sunPoints.length > 1) {
+        let lineD = `M ${sunPoints[0].x.toFixed(1)} ${sunPoints[0].y.toFixed(1)}`;
+        for (let i = 1; i < sunPoints.length; i++) {
+          const prev = sunPoints[i - 1], curr = sunPoints[i];
+          lineD += ` Q ${prev.x.toFixed(1)} ${prev.y.toFixed(1)} ${((prev.x + curr.x) / 2).toFixed(1)} ${((prev.y + curr.y) / 2).toFixed(1)}`;
+        }
+        const last = sunPoints[sunPoints.length - 1];
+        lineD += ` L ${last.x.toFixed(1)} ${last.y.toFixed(1)}`;
+        const baseY = padT + plotH;
+        html += `<path d="${lineD} L ${last.x.toFixed(1)} ${baseY.toFixed(1)} L ${sunPoints[0].x.toFixed(1)} ${baseY.toFixed(1)} Z" fill="url(#sunAreaGrad)" pointer-events="none"></path>`;
+        html += `<path d="${lineD}" fill="none" stroke="var(--sun)" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" pointer-events="none"></path>`;
+        sunPoints.forEach((pt, idx) => {
+          if (hrs[idx].solar > 0) html += `<circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="2.6" fill="var(--card)" stroke="var(--sun)" stroke-width="1.8" pointer-events="none"></circle>`;
+        });
+      }
+      svg.innerHTML = html;
+
+      svg.querySelectorAll('.chart-bar').forEach(rect => {
+        rect.addEventListener('click', () => {
+          const idx = Number(rect.dataset.idx);
+          state.selectedBarIdx = idx;
+          svg.querySelectorAll('.chart-bar').forEach(r => r.classList.remove('selected'));
+          rect.classList.add('selected');
+          const item = hrs[idx];
+          const negTag = item.totalPrice < 0 ? ` <span style="color:var(--neg); font-weight:700;">(Negatief: geld toe!)</span>` : (!isFixedContract() && item.rawPrice < 0 ? ` <span style="color:var(--warn); font-weight:700;">(Beursprijs negatief!)</span>` : '');
+          if (showSolar) {
+            const pw = Math.round(estimatePanelKw(item.solar, item.temp) * 1000);
+            document.getElementById('chartDetail').innerHTML = `<strong>${fmtHour(item.time)}</strong> &bull; All-in: <strong>${fmtEuro(item.totalPrice)}/kWh</strong>${negTag} &bull; Dak: <strong>${item.solar} W/m²</strong> (ca. <strong>${pw} W</strong> opwek)`;
+            renderSolarMatch(item);
+          } else {
+            document.getElementById('chartDetail').innerHTML = `<strong>${fmtHour(item.time)}</strong> &bull; All-in prijs: <strong>${fmtEuro(item.totalPrice)}/kWh</strong>${negTag}`;
+          }
+        });
+      });
+    }
+
+    function renderAppliances() {
+      const grid = document.getElementById('applianceGrid');
+      grid.innerHTML = state.appliances.map(a => `
+        <button class="appliance-btn ${state.selectedAppliance === a.id ? 'selected' : ''}" data-id="${escapeHtml(a.id)}" type="button">
+          ${a.custom ? `<span class="appliance-del" data-del="${escapeHtml(a.id)}" title="Verwijder apparaat">&times;</span>` : ''}
+          <span class="title">${escapeHtml(a.name)}</span>
+          <span class="meta">${a.duration} uur &bull; ${Number(a.kwh).toFixed(1).replace('.', ',')} kWh</span>
+        </button>
+      `).join('');
+
+      grid.querySelectorAll('.appliance-del').forEach(delBtn => {
+        delBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const delId = delBtn.dataset.del;
+          state.appliances = state.appliances.filter(x => x.id !== delId);
+          if (state.selectedAppliance === delId && state.appliances.length) state.selectedAppliance = state.appliances[0].id;
+          saveStorage();
+          renderAppliances();
+          showToast('Eigen apparaat verwijderd');
+        });
+      });
+
+      grid.querySelectorAll('.appliance-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.selectedAppliance = btn.dataset.id;
+          const app = state.appliances.find(x => x.id === state.selectedAppliance);
+          if (app) {
+            document.getElementById('planDuration').value = app.duration;
+            document.getElementById('planKwh').value = app.kwh;
+          }
+          renderAppliances();
+          document.getElementById('planResult').style.display = 'none';
+          document.getElementById('savedConfirmBox').classList.remove('show');
+        });
+      });
+    }
+
+    function calculateBestWindow() {
+      const hrs = state.hours;
+      if (!hrs.length) return;
+      const duration = Math.max(1, Math.min(12, parseInt(document.getElementById('planDuration').value, 10) || 2));
+      const kwh = Math.max(0.1, parseFloat(document.getElementById('planKwh').value) || 1.2);
+      const kwhPerHour = kwh / duration;
+      const baseKw = getEffectiveBaseloadW() / 1000;
+      const currentHourStart = new Date();
+      currentHourStart.setMinutes(0, 0, 0);
+      const futureHrs = hrs.filter(h => h.time >= currentHourStart);
+      const pool = futureHrs.length >= duration ? futureHrs : hrs;
+
+      let bestIdx = 0, bestCost = Infinity, bestSolarKwh = 0;
+      for (let i = 0; i <= pool.length - duration; i++) {
+        let cost = 0, solarSum = 0;
+        for (let j = 0; j < duration; j++) {
+          const h = pool[i + j];
+          const surplusKw = Math.max(0, estimatePanelKw(h.solar, h.temp) - baseKw);
+          const ownUse = Math.min(kwhPerHour, surplusKw);
+          cost += (Math.max(0, kwhPerHour - ownUse) * h.totalPrice) - (ownUse * getExportValuePerKwh(h));
+          solarSum += ownUse;
+        }
+        if (cost < bestCost) { bestCost = cost; bestIdx = i; bestSolarKwh = solarSum; }
+      }
+
+      let nowCost = 0;
+      for (let j = 0; j < Math.min(duration, pool.length); j++) {
+        const h = pool[j];
+        const surplusKw = Math.max(0, estimatePanelKw(h.solar, h.temp) - baseKw);
+        const ownUse = Math.min(kwhPerHour, surplusKw);
+        nowCost += (Math.max(0, kwhPerHour - ownUse) * h.totalPrice) - (ownUse * getExportValuePerKwh(h));
+      }
+
+      const savings = Math.max(0, nowCost - bestCost);
+      const startHour = pool[bestIdx].time;
+      const endHour = new Date(startHour.getTime() + duration * 3600000);
+      const app = state.appliances.find(x => x.id === state.selectedAppliance);
+
+      state.lastCalculation = {
+        name: app ? app.name : 'Apparaat',
+        timeLabel: `${fmtHour(startHour)} – ${fmtHour(endHour)}`,
+        startDate: startHour,
+        endDate: endHour,
+        savings,
+        solarKwh: bestSolarKwh,
+        cost: bestCost
+      };
+
+      document.getElementById('resTitle').textContent = `Beste starttijd: ${fmtHour(startHour)} (tot ${fmtHour(endHour)})`;
+      const gridKwhEst = Math.max(0, kwh - bestSolarKwh);
+      document.getElementById('resSummary').textContent = hasSolarPanels()
+        ? `Schatting (o.b.v. uurprognose en ${getEffectiveBaseloadW()} W basisverbruik): ca. ${bestSolarKwh.toFixed(1).replace('.', ',')} kWh eigen zonnestroom en ca. ${gridKwhEst.toFixed(1).replace('.', ',')} kWh uit het net.`
+        : `Schatting: start ${state.lastCalculation.name.toLowerCase()} om ${fmtHour(startHour)} om ca. ${kwh.toFixed(1).replace('.', ',')} kWh tegen het laagste uurtarief te gebruiken.`;
+
+      const peakNoteEl = document.getElementById('resPeakNote');
+      if (peakNoteEl) {
+        const pk = app && Number(app.peakW) ? Number(app.peakW) : 0;
+        let maxSurplusInWindowW = 0;
+        for (let j = 0; j < duration; j++) {
+          const wh = pool[bestIdx + j];
+          const wSurplus = Math.max(0, estimatePanelKw(wh.solar, wh.temp) - baseKw) * 1000;
+          if (wSurplus > maxSurplusInWindowW) maxSurplusInWindowW = wSurplus;
+        }
+        const roundedSurplusW = Math.round(maxSurplusInWindowW);
+        if (hasSolarPanels() && pk > 500) {
+          peakNoteEl.textContent = roundedSurplusW < pk
+            ? `Piek-check: ${app.name.toLowerCase()} piekt bij opwarmen rond ${pk} W, terwijl het verwachte zonoverschot max. ca. ${roundedSurplusW} W is. Tijdens pieken wordt dus deels stroom uit het net gebruikt.`
+            : `Piek-check: piekvermogen ca. ${pk} W past waarschijnlijk ruim binnen het verwachte zonoverschot (max. ca. ${roundedSurplusW} W).`;
+        } else peakNoteEl.textContent = '';
+      }
+
+      document.getElementById('resCostBest').textContent = fmtEuro(bestCost);
+      document.getElementById('resCostNow').textContent = fmtEuro(nowCost);
+      document.getElementById('resSavings').textContent = fmtEuro(savings);
+      document.getElementById('planResult').style.display = 'block';
+      document.getElementById('savedConfirmBox').classList.remove('show');
+    }
+
+    function renderSavings() {
+      const totalSaved = state.log.reduce((s, x) => s + (Number(x.savings) || 0), 0);
+      const totalSolar = state.log.reduce((s, x) => s + (Number(x.solarKwh) || 0), 0);
+
+      document.getElementById('statSaved').textContent = fmtEuro(totalSaved);
+      document.getElementById('statCount').textContent = state.log.length;
+      document.getElementById('statSolarKwh').textContent = `${totalSolar.toFixed(1).replace('.', ',')} kWh`;
+
+      const pct = Math.min(100, Math.round((totalSaved / APP_PRICE_EUR) * 100));
+      const rem = Math.max(0, APP_PRICE_EUR - totalSaved);
+      document.getElementById('paybackPct').textContent = `${pct}%`;
+      document.getElementById('paybackFill').style.width = `${pct}%`;
+      document.getElementById('paybackSub').textContent = totalSaved >= APP_PRICE_EUR
+        ? `Gefeliciteerd! Je hebt de app (${fmtEuro(APP_PRICE_EUR)}) volledig terugverdiend.`
+        : `Nog ${fmtEuro(rem)} te gaan om je eenmalige aanschaf terug te verdienen.`;
+
+      const list = document.getElementById('savingsLogList');
+      const clearBtn = document.getElementById('btnClearLog');
+      const csvBtn = document.getElementById('btnExportCsv');
+
+      if (!state.log.length) {
+        list.innerHTML = `<p style="font-size:0.85rem; color:var(--muted); margin:0;">Nog geen sessies gepland. Gebruik de Planner om je eerste besparing op te slaan.</p>`;
+        clearBtn.style.display = 'none';
+        csvBtn.style.display = 'none';
+        return;
+      }
+
+      clearBtn.style.display = 'block';
+      csvBtn.style.display = 'inline-flex';
+      list.innerHTML = state.log.slice().reverse().map(item => `
+        <div class="list-item">
+          <div>
+            <strong>${escapeHtml(item.name)}</strong>
+            <div class="sub">${escapeHtml(item.date)} &bull; ${escapeHtml(item.timeLabel)}${hasSolarPanels() ? ` &bull; ${Number(item.solarKwh || 0).toFixed(1).replace('.', ',')} kWh zon` : ''}</div>
+          </div>
+          <div style="font-weight:700; color:var(--good);">+${fmtEuro(Number(item.savings) || 0)}</div>
+        </div>
+      `).join('');
+    }
+
+    function updateContractFieldsVisibility(autoFill = false) {
+      const val = document.getElementById('setContract').value;
+      const preset = SUPPLIER_PRESETS[val];
+      const isFixed = !!(preset && preset.isFixed);
+      const rowDyn = document.getElementById('rowDynamicFees');
+      const rowFix = document.getElementById('rowFixedRate');
+      const hintEl = document.getElementById('supplierHint');
+      if (rowDyn) rowDyn.style.display = isFixed ? 'none' : 'grid';
+      if (rowFix) rowFix.style.display = isFixed ? 'block' : 'none';
+
+      if (autoFill && preset && preset.isFixed && preset.fixedRate !== null) {
+        const fixInput = document.getElementById('setFixedRate');
+        if (fixInput) fixInput.value = preset.fixedRate.toFixed(2);
+        if (hintEl) { hintEl.style.display = 'block'; hintEl.textContent = `Automatisch ingevuld voor ${preset.label}: ${preset.note}`; }
+        showToast(`Indicatief tarief voor ${preset.label} ingevuld (€${preset.fixedRate.toFixed(2).replace('.', ',')}/kWh)`);
+      } else if (autoFill && preset && !preset.isFixed && preset.fee !== null) {
+        const feeInput = document.getElementById('setFee');
+        if (feeInput) feeInput.value = preset.fee.toFixed(3).replace(/0$/, '');
+        if (hintEl) { hintEl.style.display = 'block'; hintEl.textContent = `Automatisch ingevuld voor ${preset.label}: ${preset.note} Controleer dit altijd op je eigen contract.`; }
+        showToast(`Inkoopvergoeding voor ${preset.label} ingevuld (€${preset.fee.toFixed(3).replace('.', ',')}/kWh)`);
+      } else if (hintEl) {
+        if (preset && preset.note && autoFill) { hintEl.style.display = 'block'; hintEl.textContent = preset.note; }
+        else hintEl.style.display = 'none';
+      }
+    }
+
+    function syncTiltChips(tiltVal) {
+      document.querySelectorAll('#settingsTiltChips .tilt-chip').forEach(ch => {
+        ch.classList.toggle('active', Number(ch.dataset.tilt) === Number(tiltVal));
+      });
+    }
+
+    function syncSettingsUI() {
+      document.getElementById('setContract').value = state.settings.contract;
+      if (document.getElementById('setFixedRate')) document.getElementById('setFixedRate').value = state.settings.fixedRate !== undefined ? state.settings.fixedRate : '';
+      if (document.getElementById('setFixedRateOffPeak')) document.getElementById('setFixedRateOffPeak').value = state.settings.fixedRateOffPeak !== undefined ? state.settings.fixedRateOffPeak : '';
+      if (document.getElementById('setFeedInRate')) document.getElementById('setFeedInRate').value = state.settings.feedInRate !== undefined ? state.settings.feedInRate : 0.02;
+      if (document.getElementById('setFeedInFee')) document.getElementById('setFeedInFee').value = state.settings.feedInFee !== undefined ? state.settings.feedInFee : 0.00;
+      if (document.getElementById('setInverterMaxW')) document.getElementById('setInverterMaxW').value = state.settings.inverterMaxW !== undefined ? state.settings.inverterMaxW : '';
+      if (document.getElementById('setPanelWp')) document.getElementById('setPanelWp').value = getEffectivePanelWp();
+      updateContractFieldsVisibility();
+      document.getElementById('setTiltDegrees').value = state.settings.tiltDegrees !== '' ? state.settings.tiltDegrees : '';
+      syncTiltChips(state.settings.tiltDegrees !== '' ? state.settings.tiltDegrees : 35);
+      document.getElementById('setOrientation').value = state.settings.orientation;
+      document.getElementById('setTax').value = state.settings.tax;
+      document.getElementById('setFee').value = state.settings.fee;
+      document.getElementById('setPanels').value = state.settings.panels;
+      document.getElementById('setBaseload').value = state.settings.baseload;
+      if (document.getElementById('setShade')) document.getElementById('setShade').value = state.settings.shade || 'none';
+      document.getElementById('setCity').value = state.settings.city;
+      if (document.getElementById('setP1Type')) document.getElementById('setP1Type').value = state.settings.p1Type || 'homewizard';
+      document.getElementById('setP1Ip').value = state.settings.p1Ip || '';
+      if (document.getElementById('setP1CustomUrl')) document.getElementById('setP1CustomUrl').value = state.settings.p1CustomUrl || '';
+      if (document.getElementById('setP1CustomField')) document.getElementById('setP1CustomField').value = state.settings.p1CustomField || 'active_power_w';
+      updateP1FieldsVisibility();
+      updateP1UI();
+      updateNotifUI();
+      applySolarVisibility();
+    }
+
+    function setWizardStep(step) {
+      document.getElementById('wizStep1').style.display = step === 1 ? 'block' : 'none';
+      document.getElementById('wizStep2').style.display = step === 2 ? 'block' : 'none';
+      document.getElementById('wizStep3').style.display = step === 3 ? 'block' : 'none';
+      document.getElementById('wDot1').classList.toggle('active', step >= 1);
+      document.getElementById('wDot2').classList.toggle('active', step >= 2);
+      document.getElementById('wDot3').classList.toggle('active', step >= 3);
+    }
+
+    function openWelcomeWizard() {
+      document.getElementById('wizCity').value = state.settings.city || '';
+      document.getElementById('wizPanels').value = hasSolarPanels() ? state.settings.panels : 6;
+      document.getElementById('wizPanelWp').value = getEffectivePanelWp();
+      document.getElementById('wizOrientation').value = state.settings.orientation || 'zuid';
+      document.getElementById('wizContract').value = state.settings.contract || 'anwb';
+      state.wizTilt = state.settings.tiltDegrees !== '' ? state.settings.tiltDegrees : 35;
+      document.querySelectorAll('#wizTiltChips .tilt-chip').forEach(ch => {
+        ch.classList.toggle('active', Number(ch.dataset.tilt) === Number(state.wizTilt));
+      });
+      setWizardStep(1);
+      document.getElementById('welcomeWizard').classList.add('open');
+    }
+
+    document.getElementById('wizSkipBtn').addEventListener('click', () => { state.settings.onboardingDone = true; saveStorage(); document.getElementById('welcomeWizard').classList.remove('open'); });
+    document.getElementById('wizNext1').addEventListener('click', () => setWizardStep(2));
+    document.getElementById('wizBack2').addEventListener('click', () => setWizardStep(1));
+    document.getElementById('wizNext2').addEventListener('click', () => setWizardStep(3));
+    document.getElementById('wizBack3').addEventListener('click', () => setWizardStep(2));
+
+    document.querySelectorAll('#wizTiltChips .tilt-chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        state.wizTilt = Number(chip.dataset.tilt);
+        document.querySelectorAll('#wizTiltChips .tilt-chip').forEach(c => c.classList.remove('active'));
+        chip.classList.add('active');
+      });
+    });
+
+    document.getElementById('wizFinishBtn').addEventListener('click', async () => {
+      const city = document.getElementById('wizCity').value.trim();
+      const contract = document.getElementById('wizContract').value;
+      const preset = SUPPLIER_PRESETS[contract];
+      state.settings.city = city || 'Utrecht';
+      state.settings.contract = contract;
+      if (preset && preset.isFixed && preset.fixedRate !== null) state.settings.fixedRate = preset.fixedRate;
+      else { state.settings.tax = 0.13; state.settings.fee = (preset && preset.fee !== null) ? preset.fee : 0.02; }
+      state.settings.panels = Math.max(0, parseInt(document.getElementById('wizPanels').value, 10) || 6);
+      state.settings.panelWp = Math.max(150, Math.min(700, parseInt(document.getElementById('wizPanelWp').value, 10) || 400));
+      state.settings.orientation = document.getElementById('wizOrientation').value || 'zuid';
+      state.settings.tiltDegrees = state.wizTilt || 35;
+      state.settings.baseload = state.settings.baseload || 250;
+      state.settings.onboardingDone = true;
+      if (city) {
+        try {
+          const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&countrycodes=nl&q=${encodeURIComponent(city)}`);
+          const data = await res.json();
+          if (data && data.length) { state.settings.lat = parseFloat(data[0].lat); state.settings.lon = parseFloat(data[0].lon); }
+        } catch (e) {}
+      }
+      saveStorage();
+      applyTheme();
+      syncSettingsUI();
+      document.getElementById('welcomeWizard').classList.remove('open');
+      fetchLiveData(true);
+    });
+
+    document.getElementById('btnOpenWizardAgain').addEventListener('click', openWelcomeWizard);
+    document.getElementById('btnAssumptionSettings').addEventListener('click', () => switchTab('instellingen'));
+    document.querySelectorAll('.nav-btn').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+
+    document.getElementById('btnToggleAddApp').addEventListener('click', () => document.getElementById('customAppBox').classList.toggle('open'));
+    document.getElementById('btnCancelAddApp').addEventListener('click', () => document.getElementById('customAppBox').classList.remove('open'));
+    document.getElementById('btnSaveNewApp').addEventListener('click', () => {
+      const name = document.getElementById('newAppName').value.trim();
+      const duration = Math.max(0.5, Math.min(12, parseFloat(document.getElementById('newAppDuration').value) || 1));
+      const kwh = Math.max(0.1, Math.min(60, parseFloat(document.getElementById('newAppKwh').value) || 1));
+      const peakVal = parseInt(document.getElementById('newAppPeakW').value, 10);
+      const peakW = (!isNaN(peakVal) && peakVal > 0) ? peakVal : Math.round((kwh / duration) * 1000);
+      if (!name) { showToast('Vul eerst een naam in voor je apparaat'); return; }
+      const id = 'custom_' + Date.now();
+      state.appliances.push({ id, name, duration, kwh, peakW, custom: true });
+      state.selectedAppliance = id;
+      saveStorage();
+      renderAppliances();
+      document.getElementById('planDuration').value = duration;
+      document.getElementById('planKwh').value = kwh;
+      document.getElementById('newAppName').value = '';
+      document.getElementById('newAppPeakW').value = '';
+      document.getElementById('customAppBox').classList.remove('open');
+      showToast(`${name} toegevoegd!`);
+    });
+
+    document.querySelectorAll('#settingsTiltChips .tilt-chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        const val = chip.dataset.tilt;
+        document.getElementById('setTiltDegrees').value = val;
+        syncTiltChips(val);
+      });
+    });
+
+    document.getElementById('setContract').addEventListener('change', () => updateContractFieldsVisibility(true));
+    document.getElementById('btnCalculate').addEventListener('click', calculateBestWindow);
+    document.getElementById('btnDownloadIcs').addEventListener('click', downloadCheapestIcs);
+    document.getElementById('btnPlanIcs').addEventListener('click', downloadPlanIcs);
+    document.getElementById('btnExportCsv').addEventListener('click', exportSavingsCsv);
+    document.getElementById('btnExportBackup').addEventListener('click', exportBackupJson);
+    document.getElementById('btnImportBackup').addEventListener('click', () => document.getElementById('importBackupFile').click());
+    document.getElementById('importBackupFile').addEventListener('change', (e) => {
+      importBackupJson(e.target.files[0]);
+      e.target.value = '';
+    });
+
+    document.getElementById('btnTest0800Notif').addEventListener('click', () => sendMorning0800Notification(true));
+    document.getElementById('btnDownload0800Ics').addEventListener('click', downloadMorning0800Ics);
+    document.getElementById('toggleMorningNotif').addEventListener('click', () => {
+      state.settings.morningNotifEnabled = !state.settings.morningNotifEnabled;
+      saveStorage();
+      updateNotifUI();
+      showToast(state.settings.morningNotifEnabled ? 'Ochtendmelding om 08:00u staat aan' : 'Ochtendmelding om 08:00u staat uit');
+    });
+    document.getElementById('btnRequestNotif').addEventListener('click', requestAndSendNotification);
+
+    document.getElementById('toggleNotif').addEventListener('click', () => {
+      if (!state.settings.notifEnabled && 'Notification' in window && Notification.permission !== 'granted') { requestAndSendNotification(); return; }
+      state.settings.notifEnabled = !state.settings.notifEnabled;
+      saveStorage();
+      updateNotifUI();
+      if (state.settings.notifEnabled) sendCheapestNotification(true);
+    });
+
+    document.getElementById('btnLogSaving').addEventListener('click', () => {
+      if (!state.lastCalculation) return;
+      state.log.push({
+        name: state.lastCalculation.name,
+        timeLabel: state.lastCalculation.timeLabel,
+        savings: state.lastCalculation.savings,
+        solarKwh: state.lastCalculation.solarKwh,
+        cost: state.lastCalculation.cost,
+        date: new Date().toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' })
+      });
+      saveStorage();
+      renderSavings();
+      renderRestSurplus();
+      document.getElementById('savedConfirmBox').classList.add('show');
+      showToast('Besparing opgeslagen!');
+    });
+
+    document.getElementById('btnGoToSavings').addEventListener('click', () => switchTab('besparing'));
+    document.getElementById('btnClearLog').addEventListener('click', () => {
+      state.log = [];
+      saveStorage();
+      renderSavings();
+      renderRestSurplus();
+      showToast('Logboek gewist');
+    });
+
+    document.getElementById('toggleDark').addEventListener('click', () => { state.settings.dark = !state.settings.dark; applyTheme(); saveStorage(); });
+    document.getElementById('setP1Type').addEventListener('change', () => { state.settings.p1Type = document.getElementById('setP1Type').value; updateP1FieldsVisibility(); saveStorage(); updateP1UI(); });
+
+    document.getElementById('toggleP1').addEventListener('click', () => {
+      state.settings.p1Enabled = !state.settings.p1Enabled;
+      state.settings.p1Type = document.getElementById('setP1Type').value;
+      state.settings.p1Ip = document.getElementById('setP1Ip').value.trim();
+      state.settings.p1CustomUrl = document.getElementById('setP1CustomUrl').value.trim();
+      state.settings.p1CustomField = document.getElementById('setP1CustomField').value.trim() || 'active_power_w';
+      saveStorage();
+      updateP1UI();
+      if (state.settings.p1Enabled) {
+        const cfg = getP1EndpointConfig();
+        if (!cfg.url) showToast(cfg.type === 'custom' ? 'Vul eerst het adres van je meter in' : 'Vul eerst het netwerkadres van je P1-meter in');
+        else startP1Polling();
+      } else {
+        stopP1Polling();
+        state.p1Data = null;
+        if (state.hours.length) renderSolarMatch(getCurrentHourItem());
+      }
+    });
+
+    document.getElementById('btnTestP1').addEventListener('click', () => {
+      state.settings.p1Type = document.getElementById('setP1Type').value;
+      state.settings.p1Ip = document.getElementById('setP1Ip').value.trim();
+      state.settings.p1CustomUrl = document.getElementById('setP1CustomUrl').value.trim();
+      state.settings.p1CustomField = document.getElementById('setP1CustomField').value.trim() || 'active_power_w';
+      const cfg = getP1EndpointConfig();
+      if (!cfg.url) { showToast(cfg.type === 'custom' ? 'Vul eerst het adres van je meter in' : 'Vul eerst het netwerkadres van je P1-meter in'); return; }
+      state.settings.p1Enabled = true;
+      saveStorage();
+      fetchP1Data(true);
+      startP1Polling();
+    });
+
+    document.getElementById('btnRefresh').addEventListener('click', () => fetchLiveData(true));
+
+    document.getElementById('btnFindCity').addEventListener('click', async () => {
+      const city = document.getElementById('setCity').value.trim();
+      if (!city) return;
+      try {
+        const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&countrycodes=nl&q=${encodeURIComponent(city)}`);
+        const data = await res.json();
+        if (data && data.length) {
+          state.settings.city = city;
+          state.settings.lat = parseFloat(data[0].lat);
+          state.settings.lon = parseFloat(data[0].lon);
+          saveStorage();
+          applyTheme();
+          showToast(`Locatie gevonden: ${city}`);
+        } else showToast('Plaats niet gevonden');
+      } catch (e) { showToast('Kon locatie niet ophalen'); }
+    });
+
+    document.getElementById('btnSaveSettings').addEventListener('click', async () => {
+      const oldCity = state.settings.city;
+      const newCity = document.getElementById('setCity').value.trim();
+      state.settings.contract = document.getElementById('setContract').value;
+      state.settings.tiltDegrees = document.getElementById('setTiltDegrees').value !== '' ? parseFloat(document.getElementById('setTiltDegrees').value) : '';
+      state.settings.orientation = document.getElementById('setOrientation').value;
+      state.settings.tax = document.getElementById('setTax').value !== '' ? parseFloat(document.getElementById('setTax').value) : '';
+      state.settings.fee = document.getElementById('setFee').value !== '' ? parseFloat(document.getElementById('setFee').value) : '';
+      state.settings.fixedRate = document.getElementById('setFixedRate').value !== '' ? parseFloat(document.getElementById('setFixedRate').value) : '';
+      state.settings.fixedRateOffPeak = document.getElementById('setFixedRateOffPeak').value !== '' ? parseFloat(document.getElementById('setFixedRateOffPeak').value) : '';
+      state.settings.feedInRate = document.getElementById('setFeedInRate').value !== '' ? parseFloat(document.getElementById('setFeedInRate').value) : 0;
+      state.settings.feedInFee = document.getElementById('setFeedInFee').value !== '' ? parseFloat(document.getElementById('setFeedInFee').value) : 0;
+      state.settings.inverterMaxW = document.getElementById('setInverterMaxW').value !== '' ? parseInt(document.getElementById('setInverterMaxW').value, 10) : '';
+      state.settings.panels = document.getElementById('setPanels').value !== '' ? Math.max(0, parseInt(document.getElementById('setPanels').value, 10) || 0) : '';
+      state.settings.panelWp = document.getElementById('setPanelWp').value !== '' ? Math.max(150, Math.min(700, parseInt(document.getElementById('setPanelWp').value, 10) || 400)) : 400;
+      state.settings.baseload = document.getElementById('setBaseload').value !== '' ? parseInt(document.getElementById('setBaseload').value, 10) : '';
+      if (document.getElementById('setShade')) state.settings.shade = document.getElementById('setShade').value || 'none';
+      state.settings.city = newCity;
+
+      if (newCity && newCity.toLowerCase() !== (oldCity || '').toLowerCase()) {
+        try {
+          const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&countrycodes=nl&q=${encodeURIComponent(newCity)}`);
+          const data = await res.json();
+          if (data && data.length) { state.settings.lat = parseFloat(data[0].lat); state.settings.lon = parseFloat(data[0].lon); }
+        } catch (e) {}
+      }
+
+      saveStorage();
+      applyTheme();
+      syncSettingsUI();
+      fetchLiveData(true);
+    });
+
+    function initApp() {
+      loadStorage();
+      applyTheme();
+      syncSettingsUI();
+      renderAppliances();
+      renderSavings();
+      fetchLiveData(false);
+      startP1Polling();
+      if (!state.settings.onboardingDone && !state.settings.city && !state.settings.contract) openWelcomeWizard();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      initApp();
+      setInterval(checkMorning0800Timer, 60000);
+    });
+    window.addEventListener('pageshow', (event) => { if (event.persisted) fetchLiveData(true); });
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        const now = Date.now();
+        if (!state.lastFetchTime || (now - state.lastFetchTime) > 60000) fetchLiveData(true);
+      }
+    });
+  </script>
+</body>
+</html>
