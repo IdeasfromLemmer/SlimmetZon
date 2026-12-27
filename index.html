@@ -1529,9 +1529,20 @@
       return candidates.sort((a, b) => a.score - b.score).slice(0, maxResults);
     }
 
-    function renderLowestAppliancesList(introLabel) {
+    function renderLowestAppliancesList(introLabel, surplusKw = 0) {
+      const effSurplusW = Math.max(0, Math.round(surplusKw * 1000));
       const items = [...state.appliances].map(a => ({ ...a, avgKw: a.kwh / Math.max(0.25, a.duration) })).sort((a, b) => a.avgKw - b.avgKw).slice(0, 6);
-      const listHtml = items.map((a, idx) => `<li class="match-option"><div class="match-option-top"><span class="match-option-name">${idx + 1}. ${escapeHtml(a.name)}</span><span class="match-option-power">ca. ${Math.round(a.avgKw * 1000)} W gem.</span></div><div class="match-option-meta"><span>${a.duration} uur &bull; ${Number(a.kwh).toFixed(1).replace('.', ',')} kWh totaal</span><span class="match-option-balance warn">Verbruik uit het net</span></div></li>`).join('');
+      const listHtml = items.map((a, idx) => {
+        const avgW = Math.round(a.avgKw * 1000);
+        const netW = Math.max(0, avgW - effSurplusW);
+        let balanceHtml = '<span class="match-option-balance warn">Verbruik uit het net</span>';
+        if (effSurplusW > 0) {
+          balanceHtml = netW === 0
+            ? `<span class="match-option-balance good">Volledig op eigen zon (ca. ${effSurplusW - avgW} W over)</span>`
+            : `<span class="match-option-balance warn">Nog ca. ${netW} W uit het net (na ${effSurplusW} W zon)</span>`;
+        }
+        return `<li class="match-option"><div class="match-option-top"><span class="match-option-name">${idx + 1}. ${escapeHtml(a.name)}</span><span class="match-option-power">ca. ${avgW} W gem.</span></div><div class="match-option-meta"><span>${a.duration} uur &bull; ${Number(a.kwh).toFixed(1).replace('.', ',')} kWh totaal</span>${balanceHtml}</div></li>`;
+      }).join('');
       return `<strong>${escapeHtml(introLabel)}</strong><ul class="match-options-list">${listHtml}</ul>`;
     }
 
@@ -1577,7 +1588,7 @@
           const bfW = Math.round(bestFuture.sKw * 1000);
           bodyEl.innerHTML = `<strong>Te weinig overschot voor een grootverbruiker (${Math.max(0, surplusW)} W).</strong><div class="match-delta" style="margin-bottom:10px;">Beste moment vandaag: <strong>${fmtHour(bestFuture.h.time)}</strong> met ca. <strong>${bfW} W</strong> netto overschot.</div>${renderApplianceMatchesList(bestFuture.sKw, `Beste apparaten om ${bfW} W zonoverschot (om ${fmtHour(bestFuture.h.time)}) direct te gebruiken:`)}`;
         } else {
-          bodyEl.innerHTML = `<strong>Op dit moment geen zonne-overschot verwacht.</strong>${renderLowestAppliancesList('Apparaten gerangschikt op laagste verbruik:')}`;
+          bodyEl.innerHTML = `<strong>Op dit moment beperkt zonne-overschot (${Math.max(0, surplusW)} W).</strong>${renderLowestAppliancesList('Apparaten gerangschikt op laagste verbruik:', Math.max(0, surplusKw))}`;
         }
         return;
       }
