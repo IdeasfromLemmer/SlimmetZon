@@ -680,7 +680,22 @@
     .p1-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--good); display: inline-block; margin-right: 6px; }
     .p1-dot.import { background: var(--warn); }
     .p1-dot.err { background: var(--bad); }
-    .p1-status-text { font-size: 0.8rem; margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: var(--bg); color: var(--muted); }
+    .p1-status-text { font-size: 0.8rem; margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: var(--bg); color: var(--muted); line-height: 1.45; }
+
+    .p1-diag-box {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--warn-bg);
+      border: 1px solid var(--warn);
+      font-size: 0.78rem;
+      color: var(--text);
+      display: none;
+      line-height: 1.45;
+    }
+    .p1-diag-box.show { display: block; }
+    .p1-diag-box ul { margin: 6px 0 0 18px; padding: 0; }
+    .p1-diag-box li { margin-bottom: 4px; }
 
     .rest-surplus-card {
       background: linear-gradient(135deg, var(--card), var(--accent-soft));
@@ -1280,8 +1295,9 @@
           </select>
         </div>
         <div style="margin-top:8px;" id="rowP1Ip">
-          <label for="setP1Ip">Netwerkadres van je P1-meter</label>
+          <label for="setP1Ip">Netwerkadres (IP of hostnaam) van je P1-meter</label>
           <input type="text" id="setP1Ip" placeholder="Bijv. 192.168.1.50 of p1meter.local" />
+          <div class="info-note" style="margin-top:3px;">Je mag ook een poort opgeven, bijv. <code>192.168.1.50:80</code> of een volledig adres.</div>
         </div>
         <div id="rowP1Custom" style="display:none; margin-top:8px;">
           <div style="margin-bottom:8px;">
@@ -1295,6 +1311,7 @@
         </div>
         <button class="btn secondary" id="btnTestP1" style="margin-top:10px;">Controleer koppeling</button>
         <div class="p1-status-text" id="p1StatusText">Nog niet gekoppeld. Kies je type P1-meter en vul het lokale adres in.</div>
+        <div class="p1-diag-box" id="p1DiagBox"></div>
       </div>
 
       <div class="card">
@@ -1413,7 +1430,10 @@
       lastFetchTime: 0,
       p1Data: null,
       p1Error: null,
+      p1ErrorDetail: null,
+      p1ActiveUrl: null,
       p1Timer: null,
+      p1InFlight: false,
       cheapestSummary: null,
       restSurplusSummary: null,
       lastMorningNotifDate: null,
@@ -2035,8 +2055,13 @@
     function normalizeP1BaseUrl(input) {
       let raw = (input || '').trim();
       if (!raw) return '';
-      raw = raw.replace(/^https?:\/\//i, '').replace(/\/.*$/, '');
-      return `http://${raw}`;
+      // Behoud het opgegeven protocol (http:// of https://), anders default http://
+      const protoMatch = raw.match(/^(https?:\/\/)/i);
+      const proto = protoMatch ? protoMatch[1].toLowerCase() : 'http://';
+      // Strip protocol en eventueel pad, maar behoud IP/hostnaam en poort (bijv. 192.168.1.50:80)
+      raw = raw.replace(/^https?:\/\//i, '').replace(/\/.*$/, '').trim();
+      if (!raw) return '';
+      return `${proto}${raw}`;
     }
 
     function updateP1FieldsVisibility() {
@@ -2051,11 +2076,35 @@
     function getP1EndpointConfig() {
       const type = state.settings.p1Type || 'homewizard';
       const base = normalizeP1BaseUrl(state.settings.p1Ip);
-      if (type === 'homewizard') return { url: base ? `${base}/api/v1/data` : '', label: 'HomeWizard P1', type };
-      if (type === 'smartgateways') return { url: base ? `${base}/smartmeter/api/read` : '', label: 'Smart Gateways P1', type };
-      if (type === 'ecotracker') return { url: base ? `${base}/v1/json` : '', label: 'everHome EcoTracker', type };
+      if (type === 'homewizard') {
+        return {
+          url: base ? `${base}/api/v1/data` : '',
+          fallbackUrls: base ? [`${base}/api/measurement`] : [],
+          label: 'HomeWizard P1',
+          type
+        };
+      }
+      if (type === 'smartgateways') {
+        return {
+          url: base ? `${base}/smartmeter/api/read` : '',
+          fallbackUrls: base ? [`${base}:82/smartmeter/api/read`, `${base}/api/v1/data`] : [],
+          label: 'Smart Gateways P1',
+          type
+        };
+      }
+      if (type === 'ecotracker') {
+        return {
+          url: base ? `${base}/v1/json` : '',
+          fallbackUrls: [],
+          label: 'everHome EcoTracker',
+          type
+        };
+      }
+      const rawCustom = (state.settings.p1CustomUrl || '').trim();
+      const customUrl = rawCustom && !/^https?:\/\//i.test(rawCustom) ? `http://${rawCustom}` : rawCustom;
       return {
-        url: (state.settings.p1CustomUrl || '').trim(),
+        url: customUrl,
+        fallbackUrls: [],
         field: (state.settings.p1CustomField || 'active_power_w').trim(),
         label: 'Eigen meter',
         type: 'custom'
@@ -2063,13 +2112,21 @@
     }
 
     function extractP1PowerW(data, type, customField) {
+      if (!data || typeof data !== 'object') return null;
+
+      // Ondersteun HomeWizard v1 (/api/v1/data) en v2 (/api/measurement)
       if (type === 'homewizard') {
         if (typeof data.active_power_w === 'number') return data.active_power_w;
+        if (typeof data.power_w === 'number') return data.power_w;
+        if (typeof data.active_power_l1_w === 'number') {
+          return (Number(data.active_power_l1_w) || 0) + (Number(data.active_power_l2_w) || 0) + (Number(data.active_power_l3_w) || 0);
+        }
       } else if (type === 'smartgateways') {
         const deliv = parseFloat(data.PowerDelivered_total ?? data.power_delivered ?? NaN);
         const ret = parseFloat(data.PowerReturned_total ?? data.power_returned ?? NaN);
         if (!isNaN(deliv) && !isNaN(ret)) return Math.round((deliv - ret) * 1000);
         if (typeof data.active_power_w === 'number') return data.active_power_w;
+        if (typeof data.power_w === 'number') return data.power_w;
       } else if (type === 'ecotracker') {
         if (typeof data.power === 'number') return data.power;
         if (typeof data.active_power_w === 'number') return data.active_power_w;
@@ -2086,10 +2143,37 @@
       return null;
     }
 
+    function buildP1DiagTips(cfg, errType) {
+      const tips = [];
+      if (errType === 'https') {
+        tips.push('Deze pagina draait via <strong>https://</strong>. Moderne browsers blokkeren dan verzoeken naar lokale <strong>http://</strong>-adressen (Mixed Content).');
+        tips.push('Open dit <code>index.html</code>-bestand direct vanaf je computer/telefoon (<code>file://</code> of <code>http://localhost</code>) om je P1-meter rechtstreeks uit te lezen.');
+      } else if (errType === 'timeout') {
+        tips.push(`Geen antwoord van <code>${escapeHtml(cfg.url)}</code> binnen 6 seconden.`);
+        tips.push('Controleer of je telefoon/computer op hetzelfde wifi-netwerk zit als de P1-meter (geen mobiele data of gast-wifi).');
+        tips.push('Controleer het IP-adres in de app van je P1-meter of in je router.');
+      } else if (errType === 'cors') {
+        tips.push(`De browser blokkeerde toegang tot <code>${escapeHtml(cfg.url)}</code> (CORS- of lokaal netwerk-beleid).`);
+        tips.push('Sta <em>Lokale netwerktoegang</em> toe in je browserinstellingen (Chrome/Safari/iOS) en probeer opnieuw.');
+      } else if (errType === 'http') {
+        tips.push(`De meter reageerde op <code>${escapeHtml(cfg.url)}</code>, maar weigerde het verzoek.`);
+        if (cfg.type === 'homewizard') {
+          tips.push('Zet in de HomeWizard Energy app <em>Instellingen → Meters → jouw P1-meter → Lokale API</em> aan.');
+        }
+      } else if (errType === 'parse') {
+        tips.push(`Verbinding gelukt, maar het juiste vermogensveld werd niet gevonden in het JSON-antwoord.`);
+        if (cfg.type === 'custom') tips.push('Controleer de exacte veldnaam (bijv. <code>active_power_w</code> of <code>power</code>).');
+      } else {
+        tips.push('Controleer het IP-adres, je wifi-verbinding en of de lokale API op de meter is ingeschakeld.');
+      }
+      return `<strong>Tips om dit op te lossen:</strong><ul>${tips.map(t => `<li>${t}</li>`).join('')}</ul>`;
+    }
+
     function updateP1UI() {
       const toggle = document.getElementById('toggleP1');
       if (toggle) toggle.classList.toggle('on', !!state.settings.p1Enabled);
       const statusEl = document.getElementById('p1StatusText');
+      const diagBox = document.getElementById('p1DiagBox');
       const liveBar = document.getElementById('p1LiveBar');
       const liveDot = document.getElementById('p1LiveDot');
       const liveLabel = document.getElementById('p1LiveLabel');
@@ -2098,6 +2182,7 @@
 
       if (!state.settings.p1Enabled || !cfg.url) {
         if (liveBar) liveBar.classList.remove('active');
+        if (diagBox) { diagBox.classList.remove('show'); diagBox.innerHTML = ''; }
         if (statusEl && !state.p1Error) {
           if (cfg.type === 'homewizard') statusEl.innerHTML = 'Uitgeschakeld. Zet in de HomeWizard Energy app <em>Instellingen → Meters → jouw P1-meter → Lokale API</em> aan.';
           else if (cfg.type === 'smartgateways') statusEl.innerHTML = 'Uitgeschakeld. Vul het netwerkadres van je Smart Gateways P1 Gateway in.';
@@ -2112,6 +2197,7 @@
         const absW = Math.abs(w);
         const isExport = w < 0;
         const timeStr = new Date(state.p1Data.updatedAt).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        if (diagBox) { diagBox.classList.remove('show'); diagBox.innerHTML = ''; }
         if (statusEl) statusEl.innerHTML = `<strong style="color:var(--good);">Verbonden (${cfg.label})</strong> (${timeStr}) &bull; Actueel: <strong>${isExport ? '-' + absW + ' W (teruglevering)' : absW + ' W (afname)'}</strong>`;
         if (liveBar) {
           liveBar.classList.add('active');
@@ -2122,6 +2208,10 @@
         }
       } else if (state.p1Error) {
         if (statusEl) statusEl.innerHTML = `<strong style="color:var(--bad);">Geen verbinding:</strong> ${escapeHtml(state.p1Error)}`;
+        if (diagBox && state.p1ErrorDetail) {
+          diagBox.innerHTML = state.p1ErrorDetail;
+          diagBox.classList.add('show');
+        }
         if (liveBar) {
           liveBar.classList.add('active');
           liveDot.className = 'p1-dot err';
@@ -2132,30 +2222,96 @@
       }
     }
 
+    async function tryFetchP1Url(url, timeoutMs = 6000) {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const res = await fetch(url, {
+          method: 'GET',
+          mode: 'cors',
+          cache: 'no-store',
+          credentials: 'omit',
+          headers: { 'Accept': 'application/json' },
+          signal: controller.signal
+        });
+        clearTimeout(timeoutId);
+        return res;
+      } catch (err) {
+        clearTimeout(timeoutId);
+        throw err;
+      }
+    }
+
     async function fetchP1Data(showNotice = false) {
       const cfg = getP1EndpointConfig();
       if (!cfg.url) return;
+      if (state.p1InFlight) return;
+      state.p1InFlight = true;
+
+      const candidates = [cfg.url, ...(cfg.fallbackUrls || [])];
+      let lastErr = null;
+      let errType = 'network';
+
       try {
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 3500);
-        const res = await fetch(cfg.url, { cache: 'no-store', signal: controller.signal });
-        clearTimeout(timeoutId);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
-        const powerW = extractP1PowerW(data, cfg.type, cfg.field);
-        if (powerW === null || isNaN(powerW)) throw new Error('Onverwacht antwoord van P1-meter');
-        state.p1Data = { activePowerW: powerW, updatedAt: Date.now() };
-        state.p1Error = null;
-        if (showNotice) showToast(`${cfg.label} succesvol gekoppeld!`);
-      } catch (err) {
-        state.p1Data = null;
-        const isHttps = location.protocol === 'https:';
-        const isTimeout = err && err.name === 'AbortError';
-        if (isTimeout) state.p1Error = 'Time-out: het IP-adres reageert niet. Controleer of je op dezelfde wifi zit en of het meteradres klopt.';
-        else if (isHttps) state.p1Error = 'Browserblokkade mogelijk: een https-website mag lokale http-adressen (P1-meter) vaak niet uitlezen. Open de app lokaal of via een veilige bridge.';
-        else state.p1Error = 'Geen verbinding. Controleer het netwerkadres, wifi-netwerk en of de lokale API aanstaat op je meter.';
-        if (showNotice) showToast('Kan P1-meter niet bereiken');
+        let connected = false;
+        for (const candidateUrl of candidates) {
+          try {
+            const res = await tryFetchP1Url(candidateUrl, 6000);
+            if (!res.ok) {
+              errType = 'http';
+              lastErr = new Error(`HTTP ${res.status} (${res.statusText || 'geweigerd'})`);
+              continue;
+            }
+            const data = await res.json();
+            const powerW = extractP1PowerW(data, cfg.type, cfg.field);
+            if (powerW === null || isNaN(powerW)) {
+              errType = 'parse';
+              lastErr = new Error('Onverwacht JSON-antwoord van P1-meter');
+              continue;
+            }
+            state.p1Data = { activePowerW: powerW, updatedAt: Date.now() };
+            state.p1ActiveUrl = candidateUrl;
+            state.p1Error = null;
+            state.p1ErrorDetail = null;
+            connected = true;
+            if (showNotice) showToast(`${cfg.label} succesvol gekoppeld!`);
+            break;
+          } catch (err) {
+            lastErr = err;
+            if (err && err.name === 'AbortError') {
+              errType = 'timeout';
+            } else if (location.protocol === 'https:' && candidateUrl.startsWith('http://')) {
+              errType = 'https';
+            } else if (err && err.name === 'TypeError') {
+              errType = 'cors';
+            } else {
+              errType = 'network';
+            }
+          }
+        }
+
+        if (!connected) {
+          state.p1Data = null;
+          if (errType === 'timeout') {
+            state.p1Error = 'Time-out: het IP-adres reageert niet binnen 6 seconden.';
+          } else if (errType === 'https') {
+            state.p1Error = 'Browserblokkade (Mixed Content): https-pagina mag geen lokaal http-adres uitlezen.';
+          } else if (errType === 'http') {
+            state.p1Error = `De meter gaf een foutmelding (${lastErr ? lastErr.message : 'HTTP fout'}).`;
+          } else if (errType === 'parse') {
+            state.p1Error = 'Verbonden, maar het vermogensveld ontbreekt in het antwoord.';
+          } else if (errType === 'cors') {
+            state.p1Error = 'Kan meter niet bereiken (lokaal netwerk / CORS geblokkeerd of meter offline).';
+          } else {
+            state.p1Error = 'Geen verbinding met de P1-meter.';
+          }
+          state.p1ErrorDetail = buildP1DiagTips(cfg, errType);
+          if (showNotice) showToast('Kan P1-meter niet bereiken');
+        }
+      } finally {
+        state.p1InFlight = false;
       }
+
       updateP1UI();
       if (state.hours.length && (state.selectedBarIdx === null || state.selectedBarIdx === 0)) {
         renderSolarMatch(getCurrentHourItem());
@@ -2985,6 +3141,9 @@
       } else {
         stopP1Polling();
         state.p1Data = null;
+        state.p1Error = null;
+        state.p1ErrorDetail = null;
+        updateP1UI();
         if (state.hours.length) renderSolarMatch(getCurrentHourItem());
       }
     });
@@ -2997,9 +3156,11 @@
       const cfg = getP1EndpointConfig();
       if (!cfg.url) { showToast(cfg.type === 'custom' ? 'Vul eerst het adres van je meter in' : 'Vul eerst het netwerkadres van je P1-meter in'); return; }
       state.settings.p1Enabled = true;
+      state.p1Error = null;
+      state.p1ErrorDetail = null;
       saveStorage();
-      fetchP1Data(true);
       startP1Polling();
+      fetchP1Data(true);
     });
 
     document.getElementById('btnRefresh').addEventListener('click', () => fetchLiveData(true));
