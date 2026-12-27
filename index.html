@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="StroomCoach" />
   <meta name="format-detection" content="telephone=no" />
-  <title>Zon &amp; StroomCoach – Slimme Energie, Zon &amp; Live P1</title>
+  <title>Zon &amp; StroomCoach – Slimme Energie &amp; Zon</title>
   <meta name="theme-color" content="#003d86" />
   <style>
     :root {
@@ -329,28 +329,6 @@
     .match-option-balance.warn { color: var(--warn); font-weight: 600; }
     .match-delta { margin-top: 8px; font-size: 0.78rem; color: var(--muted); padding-top: 7px; border-top: 1px solid var(--border); }
 
-    .p1-live-bar {
-      display: none; align-items: center; justify-content: space-between; gap: 8px;
-      padding: 7px 10px; border-radius: 10px; background: var(--card);
-      border: 1px solid var(--border); font-size: 0.78rem; margin-bottom: 10px;
-    }
-    .p1-live-bar.active { display: flex; }
-    .p1-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--good); display: inline-block; margin-right: 6px; }
-    .p1-dot.import { background: var(--warn); }
-    .p1-dot.err { background: var(--bad); }
-
-    .p1-env-banner {
-      padding: 10px 12px; border-radius: 10px; font-size: 0.8rem; margin-bottom: 10px; line-height: 1.4;
-      border-left: 4px solid var(--warn); background: var(--warn-bg);
-    }
-    .p1-env-banner.ok { border-left-color: var(--good); background: var(--good-bg); }
-    .p1-status-box {
-      margin-top: 10px; padding: 10px 12px; border-radius: 10px;
-      background: var(--bg); font-size: 0.8rem; line-height: 1.45;
-    }
-    .p1-status-box.ok { background: var(--good-bg); color: var(--good); border: 1px solid var(--good); }
-    .p1-status-box.err { background: var(--bad-bg); color: var(--bad); border: 1px solid var(--bad); }
-
     .rest-surplus-card {
       background: linear-gradient(135deg, var(--card), var(--accent-soft));
       border: 1.5px solid var(--accent); border-radius: var(--radius); padding: 15px 16px; margin-top: 10px;
@@ -388,6 +366,39 @@
     .wizard-modal h2 { margin: 0 0 6px 0; font-size: 1.2rem; }
     .wizard-modal p.wiz-sub { margin: 0 0 14px 0; font-size: 0.85rem; color: var(--muted); }
     .wizard-footer { display: flex; gap: 10px; margin-top: 16px; }
+
+    .app-disclaimer-footer {
+      max-width: 680px;
+      margin: 6px auto 0;
+      padding: 14px 16px;
+      font-size: 0.76rem;
+      color: var(--muted);
+      line-height: 1.5;
+      text-align: center;
+      border-top: 1px solid var(--border);
+    }
+    .app-disclaimer-footer strong { color: var(--text); }
+    .accuracy-list { margin: 8px 0 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; font-size: 0.82rem; }
+    .accuracy-list li {
+      padding: 9px 11px;
+      border-radius: 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      line-height: 1.45;
+    }
+    .accuracy-list li strong { color: var(--text); }
+    .acc-badge {
+      display: inline-block;
+      font-size: 0.66rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+    .acc-high { background: var(--good-bg); color: var(--good); }
+    .acc-med { background: var(--warn-bg); color: var(--warn); }
+    .acc-user { background: var(--accent-soft); color: var(--accent); }
   </style>
 </head>
 <body>
@@ -484,7 +495,6 @@
       </div>
     </div>
     <div class="header-pills">
-      <span class="status-pill" id="p1HeaderPill" style="display:none;">P1</span>
       <span class="status-pill" id="dataStatus">Laden...</span>
     </div>
   </header>
@@ -538,10 +548,6 @@
         <div class="match-header">
           <h3>Zon-match advies (eigen stroom eerst)</h3>
           <span class="match-pill" id="matchHourPill">Nu</span>
-        </div>
-        <div class="p1-live-bar" id="p1LiveBar">
-          <span><i class="p1-dot" id="p1LiveDot"></i><strong id="p1LiveLabel">P1-meter live</strong></span>
-          <span id="p1LivePower">-- W</span>
         </div>
         <div class="match-stats">
           <div class="match-stat">
@@ -758,38 +764,6 @@
 
     <!-- TAB 4: INSTELLINGEN -->
     <section id="tab-instellingen" class="tab-panel">
-      <!-- P1-meter koppeling (gebaseerd op werkende stroomcoach-p1-nieuw) -->
-      <div class="card">
-        <h3 style="margin:0 0 8px 0; font-size:0.95rem;">Slimme meter koppelen (P1-meter)</h3>
-        <div class="p1-env-banner" id="p1EnvBanner">
-          <strong id="p1EnvTitle">Omgeving controleren...</strong>
-          <div id="p1EnvText" style="margin-top:2px;"></div>
-        </div>
-        <div class="form-row">
-          <div>
-            <label for="p1Type">Type P1-meter</label>
-            <select id="p1Type">
-              <option value="homewizard">HomeWizard P1 Meter</option>
-              <option value="smartgateways">Smart Gateways P1</option>
-              <option value="ecotracker">everHome EcoTracker</option>
-              <option value="custom">Eigen JSON-adres</option>
-            </select>
-          </div>
-          <div>
-            <label for="p1Host">IP-adres of HTTPS-adres</label>
-            <input type="text" id="p1Host" placeholder="Bijv. 192.168.1.50" />
-          </div>
-        </div>
-        <div id="p1CustomRow" style="display:none; margin-bottom:10px;">
-          <label for="p1Field">Veldnaam voor Wattage (bijv. active_power_w)</label>
-          <input type="text" id="p1Field" value="active_power_w" />
-        </div>
-        <div class="btn-row">
-          <button type="button" class="btn good" id="btnP1Connect">Verbind &amp; start live</button>
-          <button type="button" class="btn secondary" id="btnP1Stop">Stop live</button>
-        </div>
-        <div class="p1-status-box" id="p1StatusBox">Nog niet verbonden. Vul het IP-adres van je P1-meter in (bijv. <code>192.168.1.50</code>).</div>
-      </div>
 
       <div class="card">
         <h3 style="margin:0 0 6px 0; font-size:0.95rem;">Meldingen (goedkoopste uur &amp; dagplan)</h3>
@@ -808,7 +782,7 @@
           <button class="toggle-btn" id="toggleMorningNotif" aria-label="Ochtendmelding om 08:00 uur"></button>
         </div>
         <button class="btn secondary" id="btnRequestNotif" style="margin-top:8px;">Meldingen toestaan &amp; testmelding sturen</button>
-        <div class="p1-status-box" id="notifStatusText">Status: nog niet geactiveerd. Je kunt ook altijd de knop <strong>Zet in agenda (.ics)</strong> gebruiken op het tabblad Vandaag.</div>
+        <div class="info-note" id="notifStatusText" style="padding:10px 12px; border-radius:10px; background:var(--bg);">Status: nog niet geactiveerd. Je kunt ook altijd de knop <strong>Zet in agenda (.ics)</strong> gebruiken op het tabblad Vandaag.</div>
       </div>
 
       <div class="card">
@@ -964,8 +938,41 @@
           <strong>Privacy &amp; lokaal opslaan:</strong> Zonder account of abonnement. Al je instellingen, eigen apparaten en besparingen blijven veilig op je eigen telefoon of computer staan.
         </p>
       </div>
+
+      <div class="card" id="accuracyCard">
+        <h3 style="margin:0 0 6px 0; font-size:0.95rem;">Nauwkeurigheid &amp; wat je zelf invult</h3>
+        <p class="info-note" style="margin-top:0;">Transparant overzicht van hoe betrouwbaar de getoonde prijzen, zonkracht en besparingen zijn:</p>
+        <ul class="accuracy-list">
+          <li>
+            <strong>Dynamische stroomprijzen (EnergyZero API)</strong><span class="acc-badge acc-high">Zeer nauwkeurig (~99%)</span><br>
+            Rechtstreekse day-ahead beursprijzen inclusief btw. Alleen jouw eigen energiebelasting en inkoopvergoeding kunnen hierop afwijken.
+          </li>
+          <li>
+            <strong>Vaste &amp; variabele contracten</strong><span class="acc-badge acc-user">Eigen tarief</span><br>
+            Gebaseerd op het door jou ingevulde normaal- en (optionele) daltarief (23:00–07:00 &amp; weekend), plus eventuele terugleververgoeding en terugleverkosten. De nauwkeurigheid hangt volledig af van jouw eigen contractgegevens.
+          </li>
+          <li>
+            <strong>Zonkrachtprognose (Open-Meteo API)</strong><span class="acc-badge acc-med">Richtlijn (±10–20%)</span><br>
+            Gebaseerd op woonplaats, dakhelling, richting, temperatuurverlies (boven 25&nbsp;°C), 86% systeemrendement, schaduwfactor en omvormer-limiet. Wisselende bewolking kan lokaal voor afwijkingen zorgen.
+          </li>
+          <li>
+            <strong>Eigen verbruik &amp; besparingen</strong><span class="acc-badge acc-med">Indicatieve schatting</span><br>
+            Rekent met het uurgemiddelde van je apparaat en je basisverbruik (standaard 250&nbsp;W). Kortstondige opwarmpieken (bijv. 2000&nbsp;W bij wasmachine/vaatwasser) worden niet per minuut doorgerekend.
+          </li>
+          <li>
+            <strong>Wat je zelf moet invullen voor het beste resultaat</strong><span class="acc-badge acc-user">Eigen invoer</span><br>
+            Woonplaats, energieleverancier (en vast tarief of belasting/inkoopvergoeding), aantal zonnepanelen, vermogen per paneel (Wp), dakrichting, hellingshoek, schaduw, omvormer-limiet, terugleververgoeding/-kosten en het basisverbruik van je huis.
+          </li>
+        </ul>
+      </div>
     </section>
   </main>
+
+  <footer class="app-disclaimer-footer" id="appDisclaimerFooter">
+    <strong>Bronnen &amp; disclaimer:</strong> Uurprijzen via EnergyZero API &bull; Zoninstraling via Open-Meteo API.
+    Alle getoonde bedragen, opbrengsten en besparingen zijn <strong>indicatieve schattingen</strong> op basis van weersprognoses en je eigen ingevulde gegevens (zoals contracttarieven, dakprofiel en basisverbruik). Hieraan kunnen geen rechten worden ontleend.
+  </footer>
+
 
   <nav class="bottom-nav">
     <button class="nav-btn active" data-tab="vandaag">
@@ -1029,9 +1036,6 @@
       lat: null,
       lon: null,
       dark: false,
-      p1Type: 'homewizard',
-      p1Host: '',
-      p1Field: 'active_power_w',
       notifEnabled: false,
       morningNotifEnabled: true,
       onboardingDone: false
@@ -1047,8 +1051,6 @@
       selectedBarIdx: null,
       lastCalculation: null,
       lastFetchTime: 0,
-      p1LiveW: null,
-      p1Timer: null,
       cheapestSummary: null,
       restSurplusSummary: null,
       lastMorningNotifDate: null,
@@ -1127,12 +1129,7 @@
           const parsed = JSON.parse(s);
           state.settings = { ...DEFAULT_SETTINGS, ...parsed };
         }
-        const cleanP1 = JSON.parse(localStorage.getItem('sc_clean_v1') || '{}');
-        if (cleanP1.p1Host && !state.settings.p1Host) {
-          state.settings.p1Host = cleanP1.p1Host;
-          state.settings.p1Type = cleanP1.p1Type || 'homewizard';
-          state.settings.p1Field = cleanP1.p1Field || 'active_power_w';
-        }
+        ');
         const l = localStorage.getItem('sc_anwb_log');
         if (l) state.log = JSON.parse(l);
         const a = localStorage.getItem('sc_custom_appliances_v1');
@@ -1149,120 +1146,6 @@
         localStorage.setItem('sc_anwb_log', JSON.stringify(state.log));
         localStorage.setItem('sc_custom_appliances_v1', JSON.stringify(state.appliances));
       } catch (e) {}
-    }
-
-    function checkP1Environment() {
-      const banner = document.getElementById('p1EnvBanner');
-      const title = document.getElementById('p1EnvTitle');
-      const text = document.getElementById('p1EnvText');
-      if (!banner) return;
-      const proto = location.protocol;
-      if (proto === 'file:' || proto === 'http:') {
-        banner.className = 'p1-env-banner ok';
-        title.textContent = 'Geen HTTPS-blokkade actief (' + proto + ')';
-        text.textContent = 'Je opent dit bestand lokaal of via HTTP. De browser staat directe verbindingen met je P1-meter toe.';
-      } else {
-        banner.className = 'p1-env-banner';
-        title.textContent = 'Let op: HTTPS-pagina (' + proto + ')';
-        text.textContent = 'Op HTTPS blokkeert de browser lokale http:// IP-adressen. Open dit bestand lokaal (file://) of vul een https://-adres in.';
-      }
-    }
-
-    function buildP1Url() {
-      let raw = (state.settings.p1Host || '').trim();
-      if (!raw) return '';
-      const hasProto = /^https?:\/\//i.test(raw);
-      const base = (hasProto ? raw : 'http://' + raw).replace(/\/+$/, '');
-      if (/\/(api|smartmeter|v1)\b/i.test(base)) return base;
-      if (state.settings.p1Type === 'homewizard') return base + '/api/v1/data';
-      if (state.settings.p1Type === 'smartgateways') return base + '/smartmeter/api/read';
-      if (state.settings.p1Type === 'ecotracker') return base + '/v1/json';
-      return base;
-    }
-
-    function extractP1Power(data) {
-      if (!data || typeof data !== 'object') return null;
-      if (state.settings.p1Type === 'homewizard') {
-        if (typeof data.active_power_w === 'number') return data.active_power_w;
-        if (typeof data.power_w === 'number') return data.power_w;
-      } else if (state.settings.p1Type === 'smartgateways') {
-        const d = parseFloat(data.PowerDelivered_total ?? NaN);
-        const r = parseFloat(data.PowerReturned_total ?? NaN);
-        if (!isNaN(d) && !isNaN(r)) return Math.round((d - r) * 1000);
-      } else if (state.settings.p1Type === 'ecotracker') {
-        if (typeof data.power === 'number') return data.power;
-      }
-      const val = parseFloat(data[state.settings.p1Field || 'active_power_w']);
-      return isNaN(val) ? null : val;
-    }
-
-    async function readP1(showMsg = false) {
-      const url = buildP1Url();
-      const status = document.getElementById('p1StatusBox');
-      const headerPill = document.getElementById('p1HeaderPill');
-      const liveBar = document.getElementById('p1LiveBar');
-      const liveDot = document.getElementById('p1LiveDot');
-      const liveLabel = document.getElementById('p1LiveLabel');
-      const livePower = document.getElementById('p1LivePower');
-
-      if (!url) {
-        if (showMsg) showToast('Vul eerst het IP-adres in');
-        return;
-      }
-      if (location.protocol === 'https:' && url.startsWith('http://')) {
-        if (status) {
-          status.className = 'p1-status-box err';
-          status.innerHTML = '<strong>Geblokkeerd door browser:</strong> Open dit HTML-bestand lokaal vanaf je computer (<code>file://</code>) om <code>' + escapeHtml(url) + '</code> uit te lezen.';
-        }
-        if (headerPill) { headerPill.style.display = 'inline-block'; headerPill.className = 'status-pill err'; headerPill.textContent = 'P1: HTTPS'; }
-        return;
-      }
-      try {
-        const res = await fetch(url, { method: 'GET', cache: 'no-store' });
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        const data = await res.json();
-        const w = extractP1Power(data);
-        if (w === null) throw new Error('Vermogensveld niet gevonden');
-        state.p1LiveW = Math.round(w);
-        const isExport = state.p1LiveW < 0;
-        const absW = Math.abs(state.p1LiveW);
-
-        if (status) {
-          status.className = 'p1-status-box ok';
-          status.innerHTML = '<strong>Verbonden!</strong> Laatste meting: ' + new Date().toLocaleTimeString('nl-NL') + ' • ' + (isExport ? absW + ' W teruglevering' : absW + ' W afname');
-        }
-        if (headerPill) {
-          headerPill.style.display = 'inline-block';
-          headerPill.className = 'status-pill ok';
-          headerPill.textContent = 'P1: ' + (isExport ? '+' : '-') + absW + ' W';
-        }
-        if (liveBar) {
-          liveBar.classList.add('active');
-          liveDot.className = 'p1-dot' + (isExport ? '' : ' import');
-          liveLabel.textContent = isExport ? 'P1 live: teruglevering' : 'P1 live: afname';
-          livePower.textContent = isExport ? `+${absW} W over` : `${absW} W uit net`;
-          livePower.style.color = isExport ? 'var(--good)' : 'var(--warn)';
-        }
-        if (state.hours.length && (state.selectedBarIdx === null || state.selectedBarIdx === 0)) {
-          renderSolarMatch(getCurrentHourItem());
-        }
-        if (showMsg) showToast('P1-meter verbonden!');
-      } catch (e) {
-        state.p1LiveW = null;
-        if (headerPill) { headerPill.style.display = 'inline-block'; headerPill.className = 'status-pill err'; headerPill.textContent = 'P1: Offline'; }
-        if (status) {
-          status.className = 'p1-status-box err';
-          status.innerHTML = '<strong>Geen verbinding:</strong> ' + escapeHtml(e.message) + '. Controleer of het IP-adres klopt en of de Lokale API aan staat.';
-        }
-        if (liveBar) {
-          liveBar.classList.add('active');
-          liveDot.className = 'p1-dot err';
-          liveLabel.textContent = 'P1 offline';
-          livePower.textContent = 'Gebruikt schatting';
-          livePower.style.color = 'var(--bad)';
-        }
-        if (showMsg) showToast('Geen verbinding met P1-meter');
-      }
     }
 
     function applySolarVisibility() {
@@ -1523,7 +1406,6 @@
           if (Array.isArray(data.appliances) && data.appliances.length) state.appliances = data.appliances;
           if (Array.isArray(data.log)) state.log = data.log;
           saveStorage(); applyTheme(); syncSettingsUI(); renderAppliances(); renderSavings(); fetchLiveData(false);
-          if (state.settings.p1Host) { clearInterval(state.p1Timer); readP1(false); state.p1Timer = setInterval(() => readP1(false), 5000); }
           showToast('Back-up succesvol hersteld!');
         } catch (err) { showToast('Kon back-up niet lezen: ongeldig bestand'); }
       };
@@ -1665,25 +1547,6 @@
       const surplusKw = panelKw - baseKw;
       const surplusW = Math.round(surplusKw * 1000);
       const isNow = state.hours.length && hourItem.time.getHours() === new Date().getHours();
-      const useLiveP1 = isNow && state.p1LiveW !== null;
-
-      if (useLiveP1) {
-        const netW = state.p1LiveW;
-        const liveSurplusW = -netW;
-        const liveSurplusKw = liveSurplusW / 1000;
-        pill.textContent = `Live P1 (${fmtHour(hourItem.time)})`;
-        genEl.textContent = `${panelW} W (schatting)`;
-        baseEl.textContent = 'Verrekend in P1';
-        if (liveSurplusW < 200) {
-          card.classList.remove('surplus');
-          surplusEl.textContent = `${Math.max(0, liveSurplusW)} W`; surplusEl.style.color = 'var(--muted)';
-          const bestFuture = state.hours.map(h => ({ h, sKw: estimatePanelKw(h.solar, h.temp) - baseKw })).sort((a, b) => b.sKw - a.sKw)[0];
-          const extraHtml = (bestFuture && bestFuture.sKw >= 0.2)
-            ? `<div class="match-delta" style="margin-bottom:10px;">Prognose beste uur: <strong>${fmtHour(bestFuture.h.time)}</strong> met ca. <strong>${Math.round(bestFuture.sKw * 1000)} W</strong> overschot.</div>${renderApplianceMatchesList(bestFuture.sKw, `Beste apparaten voor ${Math.round(bestFuture.sKw * 1000)} W zonoverschot (om ${fmtHour(bestFuture.h.time)}):`)}`
-            : renderLowestAppliancesList('Geen bruikbaar zonoverschot — apparaten op laagste verbruik:');
-          bodyEl.innerHTML = `<strong>Te weinig live overschot (${Math.max(0, liveSurplusW)} W).</strong> Je verbruikt nu <strong>${Math.max(0, netW)} W</strong> uit het net.${extraHtml}`;
-          return;
-        }
         card.classList.add('surplus');
         surplusEl.textContent = `${liveSurplusW} W (${liveSurplusKw.toFixed(2).replace('.', ',')} kWh/u)`; surplusEl.style.color = 'var(--good)';
         bodyEl.innerHTML = renderApplianceMatchesList(liveSurplusKw, `Apparaten om ${liveSurplusW} W live overschot te benutten:`);
@@ -2056,11 +1919,6 @@
       document.getElementById('setBaseload').value = state.settings.baseload;
       document.getElementById('setShade').value = state.settings.shade || 'none';
       document.getElementById('setCity').value = state.settings.city;
-      document.getElementById('p1Type').value = state.settings.p1Type || 'homewizard';
-      document.getElementById('p1Host').value = state.settings.p1Host || '';
-      document.getElementById('p1Field').value = state.settings.p1Field || 'active_power_w';
-      document.getElementById('p1CustomRow').style.display = state.settings.p1Type === 'custom' ? 'block' : 'none';
-      checkP1Environment();
       updateNotifUI();
       applySolarVisibility();
     }
@@ -2175,28 +2033,6 @@
     document.getElementById('btnClearLog').addEventListener('click', () => { state.log = []; saveStorage(); renderSavings(); renderRestSurplus(); showToast('Logboek gewist'); });
     document.getElementById('toggleDark').addEventListener('click', () => { state.settings.dark = !state.settings.dark; applyTheme(); saveStorage(); });
 
-    // P1 Event listeners (schoon & direct)
-    document.getElementById('p1Type').addEventListener('change', (e) => {
-      state.settings.p1Type = e.target.value;
-      document.getElementById('p1CustomRow').style.display = state.settings.p1Type === 'custom' ? 'block' : 'none';
-      saveStorage();
-    });
-    document.getElementById('btnP1Connect').addEventListener('click', () => {
-      state.settings.p1Host = document.getElementById('p1Host').value.trim();
-      state.settings.p1Field = document.getElementById('p1Field').value.trim() || 'active_power_w';
-      saveStorage();
-      clearInterval(state.p1Timer);
-      readP1(true);
-      state.p1Timer = setInterval(() => readP1(false), 5000);
-    });
-    document.getElementById('btnP1Stop').addEventListener('click', () => {
-      clearInterval(state.p1Timer); state.p1Timer = null; state.p1LiveW = null;
-      const headerPill = document.getElementById('p1HeaderPill');
-      if (headerPill) { headerPill.style.display = 'inline-block'; headerPill.className = 'status-pill'; headerPill.textContent = 'P1: Gestopt'; }
-      document.getElementById('p1LiveBar').classList.remove('active');
-      showToast('Live uitlezen gestopt');
-    });
-
     document.getElementById('btnRefresh').addEventListener('click', () => fetchLiveData(true));
     document.getElementById('btnFindCity').addEventListener('click', async () => {
       const city = document.getElementById('setCity').value.trim();
@@ -2238,10 +2074,6 @@
 
     function initApp() {
       loadStorage(); applyTheme(); syncSettingsUI(); renderAppliances(); renderSavings(); fetchLiveData(false);
-      if (state.settings.p1Host && (location.protocol === 'file:' || location.protocol === 'http:' || state.settings.p1Host.startsWith('https://'))) {
-        readP1(false);
-        state.p1Timer = setInterval(() => readP1(false), 5000);
-      }
       if (!state.settings.onboardingDone && !state.settings.city && !state.settings.contract) openWelcomeWizard();
     }
 
